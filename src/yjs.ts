@@ -38,7 +38,7 @@ export function connect(roomId: string) {
     window.dispatchEvent(new Event('yjs-change'));
   });
 
-  yProvider = new WebsocketProvider('ws://localhost:1234', 'sync', yDoc, {
+  yProvider = new WebsocketProvider('wss://zal-server.layero.app', 'sync', yDoc, {
     connect: true,
   });
 
