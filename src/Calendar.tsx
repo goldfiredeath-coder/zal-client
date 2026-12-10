@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates } from './yjs';
 import type { DayData } from './yjs';
+import WeightChart from './WeightChart';
 
 interface CalendarProps {
   roomId: string;
@@ -65,6 +66,13 @@ function formatWeight(value: string): string {
   return Number.isFinite(numeric) ? `${trimmed} кг` : trimmed;
 }
 
+function toNumber(value: string): number | null {
+  const trimmed = (value || '').trim().replace(',', '.');
+  if (!trimmed) return null;
+  const numeric = Number(trimmed);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
 function getDaysInMonth(year: number, month: number): { date: Date; otherMonth: boolean }[] {
   const days: { date: Date; otherMonth: boolean }[] = [];
   const firstDay = new Date(year, month, 1);
@@ -99,6 +107,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [chartOpen, setChartOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '' });
   const [notice, setNotice] = useState<string>('');
@@ -222,6 +231,14 @@ export default function Calendar({ roomId }: CalendarProps) {
     .filter(({ date }) => !isPastDate(date))
     .sort((a, b) => a.str.localeCompare(b.str));
 
+  const weightPoints = getBookedDates()
+    .sort()
+    .map(str => {
+      const data = getDayData(str);
+      return { date: str, roma: toNumber(data.weightRoma), zhenya: toNumber(data.weightZhenya) };
+    })
+    .filter(point => point.roma !== null || point.zhenya !== null);
+
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
   const historyReadOnly = modalDate ? !isToday(parseDate(modalDate)) : true;
 
@@ -314,6 +331,12 @@ export default function Calendar({ roomId }: CalendarProps) {
           </p>
         </div>
       )}
+
+      <button className="chart-btn" onClick={() => setChartOpen(open => !open)}>
+        📈 График веса {chartOpen ? '▲' : '▼'}
+      </button>
+
+      {chartOpen && <WeightChart points={weightPoints} />}
 
       {notice && (
         <div className="modal-overlay" onClick={() => setNotice('')}>
