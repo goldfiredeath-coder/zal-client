@@ -92,7 +92,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
-  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' });
+  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: '', bet: '', betText: '', milk: '', milkBuyer: '' });
   const [notice, setNotice] = useState<string>('');
 
   const openModal = useCallback((dateStr: string) => {
@@ -305,6 +305,10 @@ export default function Calendar({ roomId }: CalendarProps) {
                 <span className="details-value">{detailsData.place || '—'}</span>
               </div>
               <div className="details-row">
+                <span className="details-label">🏋️ Что треним</span>
+                <span className="details-value">{detailsData.workout || '—'}</span>
+              </div>
+              <div className="details-row">
                 <span className="details-label">🤼 Спор кто опоздает</span>
                 <span className="details-value">
                   {detailsData.bet === 'yes'
@@ -374,6 +378,21 @@ export default function Calendar({ roomId }: CalendarProps) {
                     key={name}
                     className={`quick-btn${form.place === name ? ' active' : ''}`}
                     onClick={() => setForm(f => ({ ...f, place: name }))}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="modal-section">
+              <label className="modal-label">🏋️ Что треним?</label>
+              <div className="quick-buttons">
+                {['Сиськи', 'Ноги', 'Спина', 'Руки', 'Плечи'].map(name => (
+                  <button
+                    key={name}
+                    className={`quick-btn${form.workout === name ? ' active' : ''}`}
+                    onClick={() => setForm(f => ({ ...f, workout: name }))}
                   >
                     {name}
                   </button>
