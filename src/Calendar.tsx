@@ -58,6 +58,13 @@ function formatUpdated(ts?: number): string {
   });
 }
 
+function formatWeight(value: string): string {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return '—';
+  const numeric = Number(trimmed.replace(',', '.'));
+  return Number.isFinite(numeric) ? `${trimmed} кг` : trimmed;
+}
+
 function getDaysInMonth(year: number, month: number): { date: Date; otherMonth: boolean }[] {
   const days: { date: Date; otherMonth: boolean }[] = [];
   const firstDay = new Date(year, month, 1);
@@ -537,7 +544,7 @@ export default function Calendar({ roomId }: CalendarProps) {
               <div className="history-card-head">
                 <span className="history-name">Рома</span>
                 {historyReadOnly ? (
-                  <span className="history-weight-value">{form.weightRoma ? `${form.weightRoma} кг` : '—'}</span>
+                  <span className="history-weight-value">{formatWeight(form.weightRoma)}</span>
                 ) : (
                   <input
                     type="text"
@@ -566,7 +573,7 @@ export default function Calendar({ roomId }: CalendarProps) {
               <div className="history-card-head">
                 <span className="history-name">Женя</span>
                 {historyReadOnly ? (
-                  <span className="history-weight-value">{form.weightZhenya ? `${form.weightZhenya} кг` : '—'}</span>
+                  <span className="history-weight-value">{formatWeight(form.weightZhenya)}</span>
                 ) : (
                   <input
                     type="text"
