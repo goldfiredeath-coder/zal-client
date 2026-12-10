@@ -19,11 +19,6 @@ export function getYMap() {
   return yDoc?.getMap('gym-date');
 }
 
-export function setSelectedDate(date: string) {
-  if (!yDoc) return;
-  yDoc.getMap<any>('gym-date').set('selectedDate', date);
-}
-
 export function connect(roomId: string) {
   if (yDoc) return;
 
@@ -99,6 +94,11 @@ export function saveDayData(date: string, data: DayData) {
 export function hasDayData(date: string): boolean {
   if (!yDoc) return false;
   return yDoc.getMap<any>('days').has(date);
+}
+
+export function getBookedDates(): string[] {
+  if (!yDoc) return [];
+  return Array.from(yDoc.getMap<any>('days').keys());
 }
 
 export function clearDayData(date: string) {

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { getYMap, getDayData, saveDayData, hasDayData, clearDayData, setSelectedDate } from './yjs';
+import { useEffect, useState, useCallback } from 'react';
+import { getDayData, saveDayData, hasDayData, clearDayData, getBookedDates } from './yjs';
 import type { DayData } from './yjs';
 
 interface CalendarProps {
@@ -13,6 +13,9 @@ const MONTHS_RU = [
 
 const DAYS_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_DAYS_AHEAD = 14;
+
 function formatDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -25,6 +28,10 @@ function parseDate(str: string): Date {
   return new Date(y, m - 1, d);
 }
 
+function startOfDay(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
 function isToday(d: Date): boolean {
   const today = new Date();
   return d.getFullYear() === today.getFullYear() &&
@@ -32,10 +39,18 @@ function isToday(d: Date): boolean {
     d.getDate() === today.getDate();
 }
 
+function isPastDate(d: Date): boolean {
+  return startOfDay(d) < startOfDay(new Date());
+}
+
+function isTooFarDate(d: Date): boolean {
+  return startOfDay(d) - startOfDay(new Date()) > MAX_DAYS_AHEAD * DAY_MS;
+}
+
 function getDaysInMonth(year: number, month: number): { date: Date; otherMonth: boolean }[] {
   const days: { date: Date; otherMonth: boolean }[] = [];
   const firstDay = new Date(year, month, 1);
-  let dayOfWeek = (firstDay.getDay() + 6) % 7;
+  const dayOfWeek = (firstDay.getDay() + 6) % 7;
 
   for (let i = dayOfWeek - 1; i >= 0; i--) {
     days.push({ date: new Date(year, month, -i), otherMonth: true });
@@ -55,40 +70,19 @@ function getDaysInMonth(year: number, month: number): { date: Date; otherMonth: 
   return days;
 }
 
-function getTimeMinutes(time: string): number {
-  const match = time.match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return -1;
-  return parseInt(match[1]) * 60 + parseInt(match[2]);
-}
-
-function getDateColor(dayData: DayData): 'default' | 'red' | 'green' {
-  if (dayData.bet === 'no') return 'green';
-  if (dayData.bet === 'yes') return 'red';
-
-  const minutes = getTimeMinutes(dayData.time);
-  if (minutes >= 0) {
-    if (minutes < 15 * 60 || minutes > 19 * 60) {
-      return 'red';
-    }
-  }
-
-  return 'default';
-}
-
 export default function Calendar({ roomId }: CalendarProps) {
-  const [selectedDate, setSelectedDateState] = useState<string>('');
-  const selectedDateRef = useRef('');
+  void roomId;
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
-  const [users, setUsers] = useState<Map<number, string>>(new Map());
+  const [users] = useState<Map<number, string>>(new Map());
   const [, setTick] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' });
+  const [notice, setNotice] = useState<string>('');
 
   const openModal = useCallback((dateStr: string) => {
-    setSelectedDate(dateStr);
     setModalDate(dateStr);
     setForm(getDayData(dateStr));
     setModalOpen(true);
@@ -109,6 +103,14 @@ export default function Calendar({ roomId }: CalendarProps) {
     closeModal();
   }, [modalDate, closeModal]);
 
+  const handleDayClick = useCallback((dateStr: string, date: Date) => {
+    if (isTooFarDate(date)) {
+      setNotice('РАНО СТАВИТЬ ЭТОТ ДЕНЬ');
+      return;
+    }
+    openModal(dateStr);
+  }, [openModal]);
+
   useEffect(() => {
     if (modalOpen && modalDate) {
       setForm(getDayData(modalDate));
@@ -116,19 +118,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalOpen, modalDate]);
 
   useEffect(() => {
-    const handleChange = () => {
-      const next = getYMap()?.get('selectedDate')?.toString() || '';
-      if (next !== selectedDateRef.current) {
-        selectedDateRef.current = next;
-        setSelectedDateState(next);
-        if (next) {
-          const d = parseDate(next);
-          setCurrentMonth(d.getMonth());
-          setCurrentYear(d.getFullYear());
-        }
-      }
-      setTick(t => t + 1);
-    };
+    const handleChange = () => setTick(t => t + 1);
 
     window.addEventListener('yjs-change', handleChange);
     handleChange();
@@ -157,12 +147,11 @@ export default function Calendar({ roomId }: CalendarProps) {
   };
 
   const days = getDaysInMonth(currentYear, currentMonth);
-  const selectedDateObj = selectedDate ? parseDate(selectedDate) : null;
-  const isSameDay = (d: Date) =>
-    selectedDateObj &&
-    d.getFullYear() === selectedDateObj.getFullYear() &&
-    d.getMonth() === selectedDateObj.getMonth() &&
-    d.getDate() === selectedDateObj.getDate();
+
+  const bookedDates = getBookedDates()
+    .map(str => ({ str, date: parseDate(str) }))
+    .filter(({ date }) => !isPastDate(date))
+    .sort((a, b) => a.str.localeCompare(b.str));
 
   const adjustTime = (delta: number) => {
     const match = form.time.match(/^(\d{1,2}):(\d{2})$/);
@@ -206,33 +195,42 @@ export default function Calendar({ roomId }: CalendarProps) {
       <div className="calendar-grid">
         {days.map((item, i) => {
           const dateStr = formatDate(item.date);
-          const today = isToday(item.date);
-          const selected = isSameDay(item.date);
           const otherMonth = item.otherMonth;
-          const dayData = getDayData(dateStr);
-          const color = getDateColor(dayData);
+          const past = isPastDate(item.date);
           const booked = hasDayData(dateStr);
+          const bookedPast = booked && past;
+          const warning = booked && !past && getDayData(dateStr).bet === 'yes';
+          const disabled = otherMonth || past;
+
+          const className = [
+            'calendar-day',
+            isToday(item.date) ? 'today' : '',
+            otherMonth ? 'other-month' : '',
+            booked && !past ? 'day-booked' : '',
+            warning ? 'day-warning' : '',
+            bookedPast ? 'day-past' : '',
+          ].filter(Boolean).join(' ');
 
           return (
             <button
               key={i}
-              className={`calendar-day${selected ? ' selected' : ''}${today ? ' today' : ''}${otherMonth ? ' other-month' : ''}${booked ? ' day-booked' : ''}${color === 'red' ? ' day-red' : ''}${color === 'green' ? ' day-green' : ''}`}
-              onClick={() => !otherMonth && openModal(dateStr)}
-              disabled={otherMonth}
+              className={className}
+              onClick={() => handleDayClick(dateStr, item.date)}
+              disabled={disabled}
             >
               {item.date.getDate()}
-              {selected && (
-                <span className="selected-dot">✓</span>
-              )}
+              {warning && <span className="warn-marks">!!!</span>}
             </button>
           );
         })}
       </div>
 
-      {selectedDate && (
-        <div className="selected-info">
-          <p className="selected-text">
-            📅 Выбрано: <strong>{selectedDateObj?.getDate()} {MONTHS_RU[selectedDateObj!.getMonth()]} {selectedDateObj!.getFullYear()}</strong>
+      {bookedDates.length > 0 && (
+        <div className="booked-info">
+          <p className="booked-text">
+            📅 Выбрано: <strong>
+              {bookedDates.map(({ date }) => `${date.getDate()} ${MONTHS_RU[date.getMonth()]}`).join(', ')}
+            </strong>
           </p>
         </div>
       )}
@@ -242,6 +240,15 @@ export default function Calendar({ roomId }: CalendarProps) {
           <p className="users-text">
             👥 В сети: {users.size}
           </p>
+        </div>
+      )}
+
+      {notice && (
+        <div className="modal-overlay" onClick={() => setNotice('')}>
+          <div className="notice" onClick={e => e.stopPropagation()}>
+            <p className="notice-text">{notice}</p>
+            <button className="btn-save notice-ok" onClick={() => setNotice('')}>Понятно</button>
+          </div>
         </div>
       )}
 
