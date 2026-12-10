@@ -93,7 +93,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
-  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '' });
+  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '' });
   const [notice, setNotice] = useState<string>('');
 
   const openModal = useCallback((dateStr: string) => {
@@ -133,9 +133,14 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalDate]);
 
   const saveHistory = useCallback(() => {
-    saveHistoryData(modalDate, form.historyRoma, form.historyZhenya);
+    saveHistoryData(modalDate, {
+      historyRoma: form.historyRoma,
+      historyZhenya: form.historyZhenya,
+      weightRoma: form.weightRoma,
+      weightZhenya: form.weightZhenya,
+    });
     setHistoryOpen(false);
-  }, [modalDate, form.historyRoma, form.historyZhenya]);
+  }, [modalDate, form.historyRoma, form.historyZhenya, form.weightRoma, form.weightZhenya]);
 
   const handleDayClick = useCallback((dateStr: string, date: Date) => {
     if (isTooFarDate(date)) {
@@ -513,6 +518,14 @@ export default function Calendar({ roomId }: CalendarProps) {
 
             <div className="modal-section">
               <label className="modal-label">Рома</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={form.weightRoma}
+                onChange={e => setForm(f => ({ ...f, weightRoma: e.target.value }))}
+                placeholder="Вес тела, кг"
+                className="modal-input history-weight"
+              />
               <textarea
                 value={form.historyRoma}
                 onChange={e => setForm(f => ({ ...f, historyRoma: e.target.value }))}
@@ -524,6 +537,14 @@ export default function Calendar({ roomId }: CalendarProps) {
 
             <div className="modal-section">
               <label className="modal-label">Женя</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={form.weightZhenya}
+                onChange={e => setForm(f => ({ ...f, weightZhenya: e.target.value }))}
+                placeholder="Вес тела, кг"
+                className="modal-input history-weight"
+              />
               <textarea
                 value={form.historyZhenya}
                 onChange={e => setForm(f => ({ ...f, historyZhenya: e.target.value }))}

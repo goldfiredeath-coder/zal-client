@@ -16,11 +16,54 @@ export interface DayData {
   milkBuyer: string;
   historyRoma: string;
   historyZhenya: string;
+  weightRoma: string;
+  weightZhenya: string;
   updatedAt?: number;
 }
 
 export function getYMap() {
   return yDoc?.getMap('gym-date');
+}
+
+const SEED_DAYS: Record<string, Record<string, string>> = {
+  '2026-12-10': {
+    historyRoma: 'Присед 140 3 на 3, жим гантелей 45кг 4 подхода (в двух подходах сам поднял гантели)',
+  },
+};
+
+function applySeeds() {
+  if (!yDoc) return;
+  const days = yDoc.getMap<any>('days');
+
+  for (const [date, seed] of Object.entries(SEED_DAYS)) {
+    const prev = days.get(date);
+    const next = prev
+      ? { ...prev }
+      : {
+          time: '16:00',
+          place: '',
+          workout: [],
+          bet: '',
+          betText: '',
+          milk: '',
+          milkBuyer: '',
+          historyRoma: '',
+          historyZhenya: '',
+          weightRoma: '',
+          weightZhenya: '',
+          updatedAt: Date.now(),
+        };
+
+    let changed = false;
+    for (const [key, value] of Object.entries(seed)) {
+      if (!next[key]) {
+        next[key] = value;
+        changed = true;
+      }
+    }
+
+    if (changed) days.set(date, next);
+  }
 }
 
 export function connect(roomId: string) {
@@ -34,6 +77,7 @@ export function connect(roomId: string) {
 
   yPersistence = new IndexeddbPersistence('zal-db', yDoc);
   yPersistence.on('synced', () => {
+    applySeeds();
     window.dispatchEvent(new Event('yjs-change'));
   });
 
@@ -65,11 +109,11 @@ export function getUsers() {
 }
 
 export function getDayData(date: string): DayData {
-  if (!yDoc) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', updatedAt: 0 };
+  if (!yDoc) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '', updatedAt: 0 };
   const days = yDoc.getMap<any>('days');
 
   const raw = days.get(date);
-  if (!raw) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', updatedAt: 0 };
+  if (!raw) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '', updatedAt: 0 };
 
   return {
     time: raw.time || '16:00',
@@ -81,6 +125,8 @@ export function getDayData(date: string): DayData {
     milkBuyer: raw.milkBuyer || '',
     historyRoma: raw.historyRoma || '',
     historyZhenya: raw.historyZhenya || '',
+    weightRoma: raw.weightRoma || '',
+    weightZhenya: raw.weightZhenya || '',
     updatedAt: raw.updatedAt || 0,
   };
 }
@@ -112,17 +158,22 @@ export function saveDayData(date: string, data: DayData) {
     milkBuyer: data.milkBuyer,
     historyRoma: data.historyRoma,
     historyZhenya: data.historyZhenya,
+    weightRoma: data.weightRoma,
+    weightZhenya: data.weightZhenya,
     updatedAt: prev && mainParams(prev) === mainParams(data) ? prev.updatedAt || Date.now() : Date.now(),
   });
 }
 
-export function saveHistoryData(date: string, historyRoma: string, historyZhenya: string) {
+export function saveHistoryData(
+  date: string,
+  history: { historyRoma: string; historyZhenya: string; weightRoma: string; weightZhenya: string },
+) {
   if (!yDoc) return;
   const days = yDoc.getMap<any>('days');
   const prev = days.get(date);
   if (!prev) return;
 
-  days.set(date, { ...prev, historyRoma, historyZhenya });
+  days.set(date, { ...prev, ...history });
 }
 
 export function hasDayData(date: string): boolean {
