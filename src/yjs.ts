@@ -1,0 +1,104 @@
+import * as Y from 'yjs';
+import { WebsocketProvider } from 'y-websocket';
+
+let yDoc: Y.Doc | null = null;
+let yProvider: WebsocketProvider | null = null;
+
+export interface DayData {
+  time: string;
+  place: string;
+  bet: 'yes' | 'no' | '';
+  betText: string;
+  milk: 'yes' | 'no' | '';
+  milkBuyer: string;
+}
+
+export type { DayData };
+
+export function getYMap() {
+  return yDoc?.getMap('gym-date');
+}
+
+export function connect(roomId: string) {
+  if (yDoc) return;
+
+  yDoc = new Y.Doc();
+
+  yDoc.on('update', () => {
+    window.dispatchEvent(new Event('yjs-change'));
+  });
+
+  yProvider = new WebsocketProvider('ws://localhost:1234', 'sync', yDoc, {
+    connect: true,
+  });
+
+  const myId = Math.floor(Math.random() * 10000);
+  yProvider.awareness.setLocalState({
+    user: { name: `User ${myId}`, id: myId },
+  });
+
+  yProvider.awareness.on('update', () => {
+    window.dispatchEvent(new Event('awareness-change'));
+  });
+}
+
+export function getUsers() {
+  if (!yProvider) return new Map<number, string>();
+  const states = yProvider.awareness.getStates();
+  const users = new Map<number, string>();
+  for (const [id, state] of Array.from(states.entries())) {
+    if (state && typeof state === 'object' && 'user' in state) {
+      const s = state as any;
+      users.set(s.user?.id || id, s.user?.name || `User ${id}`);
+    }
+  }
+  return users;
+}
+
+export function getDayData(date: string): DayData {
+  if (!yDoc) return { time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' };
+  const days = yDoc.getMap<any>('days');
+
+  const raw = days.get(date);
+  if (!raw) return { time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' };
+
+  return {
+    time: raw.time || '16:00',
+    place: raw.place || '',
+    bet: (raw.bet as 'yes' | 'no' | '') || '',
+    betText: raw.betText || '',
+    milk: (raw.milk as 'yes' | 'no' | '') || '',
+    milkBuyer: raw.milkBuyer || '',
+  };
+}
+
+export function saveDayData(date: string, data: DayData) {
+  if (!yDoc) return;
+  const days = yDoc.getMap<any>('days');
+
+  days.set(date, {
+    time: data.time,
+    place: data.place,
+    bet: data.bet,
+    betText: data.betText,
+    milk: data.milk,
+    milkBuyer: data.milkBuyer,
+  });
+}
+
+export function hasDayData(date: string): boolean {
+  if (!yDoc) return false;
+  return yDoc.getMap<any>('days').has(date);
+}
+
+export function clearDayData(date: string) {
+  if (!yDoc) return;
+  yDoc.getMap<any>('days').delete(date);
+}
+
+export function disconnect() {
+  yProvider?.destroy();
+  yDoc?.destroy();
+  yProvider = null;
+  yDoc = null;
+}
