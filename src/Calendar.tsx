@@ -132,6 +132,18 @@ export default function Calendar({ roomId }: CalendarProps) {
     setModalDate('');
   }, [modalDate]);
 
+  const saveHistory = useCallback(() => {
+    if (hasDayData(modalDate)) {
+      const data = getDayData(modalDate);
+      saveDayData(modalDate, {
+        ...data,
+        historyRoma: form.historyRoma,
+        historyZhenya: form.historyZhenya,
+      });
+    }
+    setHistoryOpen(false);
+  }, [modalDate, form]);
+
   const handleDayClick = useCallback((dateStr: string, date: Date) => {
     if (isTooFarDate(date)) {
       setNotice('РАНО СТАВИТЬ ЭТОТ ДЕНЬ');
@@ -139,6 +151,7 @@ export default function Calendar({ roomId }: CalendarProps) {
     }
     if (hasDayData(dateStr)) {
       setModalDate(dateStr);
+      setForm(getDayData(dateStr));
       setDetailsOpen(true);
       return;
     }
@@ -188,6 +201,7 @@ export default function Calendar({ roomId }: CalendarProps) {
     .sort((a, b) => a.str.localeCompare(b.str));
 
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
+  const isArchive = detailsOpen && modalDate ? isPastDate(parseDate(modalDate)) : false;
 
   const adjustTime = (delta: number) => {
     const match = form.time.match(/^(\d{1,2}):(\d{2})$/);
@@ -236,7 +250,7 @@ export default function Calendar({ roomId }: CalendarProps) {
           const booked = hasDayData(dateStr);
           const bookedPast = booked && past;
           const warning = booked && !past && getDayData(dateStr).bet === 'yes';
-          const disabled = otherMonth || past;
+          const disabled = otherMonth || (past && !booked);
 
           const className = [
             'calendar-day',
@@ -325,31 +339,26 @@ export default function Calendar({ roomId }: CalendarProps) {
                     : 'Нет'}
                 </span>
               </div>
-              {(detailsData.historyRoma || detailsData.historyZhenya) && (
-                <div className="details-row">
-                  <span className="details-label">📓 История тренировки</span>
-                  <div className="details-history">
-                    {detailsData.historyRoma && (
-                      <p><span className="details-history-name">Рома:</span> {detailsData.historyRoma}</p>
-                    )}
-                    {detailsData.historyZhenya && (
-                      <p><span className="details-history-name">Женя:</span> {detailsData.historyZhenya}</p>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
 
             <p className="details-updated">Изменено: {formatUpdated(detailsData.updatedAt)}</p>
 
+            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
+              📓 История тренировки
+            </button>
+
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeDetails}>Закрыть</button>
-              <button className="btn-save" onClick={editFromDetails}>✏️ Изменить</button>
+              {!isArchive && (
+                <button className="btn-save" onClick={editFromDetails}>✏️ Изменить</button>
+              )}
             </div>
 
-            <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
-              🗑️ Отменить треню
-            </button>
+            {!isArchive && (
+              <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
+                🗑️ Отменить треню
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -532,7 +541,7 @@ export default function Calendar({ roomId }: CalendarProps) {
             </div>
 
             <div className="modal-actions">
-              <button className="btn-save" onClick={() => setHistoryOpen(false)}>Готово</button>
+              <button className="btn-save" onClick={saveHistory}>Готово</button>
             </div>
           </div>
         </div>

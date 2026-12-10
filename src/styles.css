@@ -335,20 +335,6 @@ body {
   text-align: left;
 }
 
-.details-history {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  font-size: 0.95rem;
-  color: var(--text);
-  text-align: left;
-}
-
-.details-history-name {
-  font-weight: 700;
-  color: var(--accent);
-}
-
 .history-btn {
   width: 100%;
   margin-top: 1.5rem;
