@@ -335,6 +335,46 @@ body {
   text-align: left;
 }
 
+.details-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  color: var(--text);
+  text-align: left;
+}
+
+.details-history-name {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.history-btn {
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-hover);
+  border: 1px dashed var(--border);
+  color: var(--text);
+}
+
+.history-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.history-field {
+  min-height: 90px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
 .btn-danger {
   flex: 1;
   padding: 0.75rem 1.5rem;

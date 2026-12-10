@@ -91,8 +91,9 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
-  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '' });
+  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '' });
   const [notice, setNotice] = useState<string>('');
 
   const openModal = useCallback((dateStr: string) => {
@@ -324,6 +325,19 @@ export default function Calendar({ roomId }: CalendarProps) {
                     : 'Нет'}
                 </span>
               </div>
+              {(detailsData.historyRoma || detailsData.historyZhenya) && (
+                <div className="details-row">
+                  <span className="details-label">📓 История тренировки</span>
+                  <div className="details-history">
+                    {detailsData.historyRoma && (
+                      <p><span className="details-history-name">Рома:</span> {detailsData.historyRoma}</p>
+                    )}
+                    {detailsData.historyZhenya && (
+                      <p><span className="details-history-name">Женя:</span> {detailsData.historyZhenya}</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <p className="details-updated">Изменено: {formatUpdated(detailsData.updatedAt)}</p>
@@ -475,9 +489,50 @@ export default function Calendar({ roomId }: CalendarProps) {
               </button>
             )}
 
+            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
+              📓 История тренировки
+            </button>
+
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeModal}>Отмена</button>
               <button className="btn-save" onClick={saveAndClose}>Сохранить</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {historyOpen && (
+        <div className="modal-overlay" onClick={() => setHistoryOpen(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>📓 История тренировки</h3>
+              <button className="modal-close" onClick={() => setHistoryOpen(false)}>✕</button>
+            </div>
+
+            <div className="modal-section">
+              <label className="modal-label">Рома</label>
+              <textarea
+                value={form.historyRoma}
+                onChange={e => setForm(f => ({ ...f, historyRoma: e.target.value }))}
+                placeholder="Что сделал Рома..."
+                rows={4}
+                className="modal-input history-field"
+              />
+            </div>
+
+            <div className="modal-section">
+              <label className="modal-label">Женя</label>
+              <textarea
+                value={form.historyZhenya}
+                onChange={e => setForm(f => ({ ...f, historyZhenya: e.target.value }))}
+                placeholder="Что сделал Женя..."
+                rows={4}
+                className="modal-input history-field"
+              />
+            </div>
+
+            <div className="modal-actions">
+              <button className="btn-save" onClick={() => setHistoryOpen(false)}>Готово</button>
             </div>
           </div>
         </div>
