@@ -92,6 +92,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyReadOnly, setHistoryReadOnly] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '' });
   const [notice, setNotice] = useState<string>('');
@@ -133,6 +134,10 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalDate]);
 
   const saveHistory = useCallback(() => {
+    if (historyReadOnly) {
+      setHistoryOpen(false);
+      return;
+    }
     saveHistoryData(modalDate, {
       historyRoma: form.historyRoma,
       historyZhenya: form.historyZhenya,
@@ -140,19 +145,33 @@ export default function Calendar({ roomId }: CalendarProps) {
       weightZhenya: form.weightZhenya,
     });
     setHistoryOpen(false);
-  }, [modalDate, form.historyRoma, form.historyZhenya, form.weightRoma, form.weightZhenya]);
+  }, [historyReadOnly, modalDate, form.historyRoma, form.historyZhenya, form.weightRoma, form.weightZhenya]);
 
   const handleDayClick = useCallback((dateStr: string, date: Date) => {
     if (isTooFarDate(date)) {
       setNotice('РАНО СТАВИТЬ ЭТОТ ДЕНЬ');
       return;
     }
-    if (hasDayData(dateStr)) {
+
+    const booked = hasDayData(dateStr);
+
+    if (isPastDate(date)) {
+      if (booked) {
+        setModalDate(dateStr);
+        setForm(getDayData(dateStr));
+        setHistoryReadOnly(true);
+        setHistoryOpen(true);
+      }
+      return;
+    }
+
+    if (booked) {
       setModalDate(dateStr);
       setForm(getDayData(dateStr));
       setDetailsOpen(true);
       return;
     }
+
     openModal(dateStr);
   }, [openModal]);
 
@@ -199,7 +218,6 @@ export default function Calendar({ roomId }: CalendarProps) {
     .sort((a, b) => a.str.localeCompare(b.str));
 
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
-  const isArchive = detailsOpen && modalDate ? isPastDate(parseDate(modalDate)) : false;
 
   const adjustTime = (delta: number) => {
     const match = form.time.match(/^(\d{1,2}):(\d{2})$/);
@@ -341,22 +359,18 @@ export default function Calendar({ roomId }: CalendarProps) {
 
             <p className="details-updated">Изменено: {formatUpdated(detailsData.updatedAt)}</p>
 
-            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
+            <button className="history-btn" onClick={() => { setHistoryReadOnly(false); setHistoryOpen(true); }}>
               📓 История тренировки
             </button>
 
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeDetails}>Закрыть</button>
-              {!isArchive && (
-                <button className="btn-save" onClick={editFromDetails}>✏️ Изменить</button>
-              )}
+              <button className="btn-save" onClick={editFromDetails}>✏️ Изменить</button>
             </div>
 
-            {!isArchive && (
-              <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
-                🗑️ Отменить треню
-              </button>
-            )}
+            <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
+              🗑️ Отменить треню
+            </button>
           </div>
         </div>
       )}
@@ -496,7 +510,7 @@ export default function Calendar({ roomId }: CalendarProps) {
               </button>
             )}
 
-            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
+            <button className="history-btn" onClick={() => { setHistoryReadOnly(false); setHistoryOpen(true); }}>
               📓 История тренировки
             </button>
 
@@ -516,6 +530,10 @@ export default function Calendar({ roomId }: CalendarProps) {
               <button className="modal-close" onClick={() => setHistoryOpen(false)}>✕</button>
             </div>
 
+            {historyReadOnly && (
+              <p className="details-updated">🏛 Архив · только просмотр</p>
+            )}
+
             <div className="modal-section">
               <label className="modal-label">Рома</label>
               <input
@@ -523,12 +541,14 @@ export default function Calendar({ roomId }: CalendarProps) {
                 inputMode="decimal"
                 value={form.weightRoma}
                 onChange={e => setForm(f => ({ ...f, weightRoma: e.target.value }))}
+                readOnly={historyReadOnly}
                 placeholder="Вес тела, кг"
                 className="modal-input history-weight"
               />
               <textarea
                 value={form.historyRoma}
                 onChange={e => setForm(f => ({ ...f, historyRoma: e.target.value }))}
+                readOnly={historyReadOnly}
                 placeholder="Что сделал Рома..."
                 rows={4}
                 className="modal-input history-field"
@@ -542,12 +562,14 @@ export default function Calendar({ roomId }: CalendarProps) {
                 inputMode="decimal"
                 value={form.weightZhenya}
                 onChange={e => setForm(f => ({ ...f, weightZhenya: e.target.value }))}
+                readOnly={historyReadOnly}
                 placeholder="Вес тела, кг"
                 className="modal-input history-weight"
               />
               <textarea
                 value={form.historyZhenya}
                 onChange={e => setForm(f => ({ ...f, historyZhenya: e.target.value }))}
+                readOnly={historyReadOnly}
                 placeholder="Что сделал Женя..."
                 rows={4}
                 className="modal-input history-field"
@@ -555,7 +577,11 @@ export default function Calendar({ roomId }: CalendarProps) {
             </div>
 
             <div className="modal-actions">
-              <button className="btn-save" onClick={saveHistory}>Готово</button>
+              {historyReadOnly ? (
+                <button className="btn-cancel" onClick={() => setHistoryOpen(false)}>Закрыть</button>
+              ) : (
+                <button className="btn-save" onClick={saveHistory}>Готово</button>
+              )}
             </div>
           </div>
         </div>

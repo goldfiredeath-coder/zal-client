@@ -365,6 +365,12 @@ body {
   margin-bottom: 0.5rem;
 }
 
+.history-field:read-only,
+.history-weight:read-only {
+  opacity: 0.75;
+  cursor: default;
+}
+
 .btn-danger {
   flex: 1;
   padding: 0.75rem 1.5rem;
