@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getDayData, saveDayData, hasDayData, clearDayData, getBookedDates } from './yjs';
+import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates } from './yjs';
 import type { DayData } from './yjs';
 
 interface CalendarProps {
@@ -133,16 +133,9 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalDate]);
 
   const saveHistory = useCallback(() => {
-    if (hasDayData(modalDate)) {
-      const data = getDayData(modalDate);
-      saveDayData(modalDate, {
-        ...data,
-        historyRoma: form.historyRoma,
-        historyZhenya: form.historyZhenya,
-      });
-    }
+    saveHistoryData(modalDate, form.historyRoma, form.historyZhenya);
     setHistoryOpen(false);
-  }, [modalDate, form]);
+  }, [modalDate, form.historyRoma, form.historyZhenya]);
 
   const handleDayClick = useCallback((dateStr: string, date: Date) => {
     if (isTooFarDate(date)) {

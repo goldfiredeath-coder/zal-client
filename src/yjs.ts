@@ -85,9 +85,22 @@ export function getDayData(date: string): DayData {
   };
 }
 
+function mainParams(data: any): string {
+  return JSON.stringify([
+    data.time,
+    data.place,
+    data.workout,
+    data.bet,
+    data.betText,
+    data.milk,
+    data.milkBuyer,
+  ]);
+}
+
 export function saveDayData(date: string, data: DayData) {
   if (!yDoc) return;
   const days = yDoc.getMap<any>('days');
+  const prev = days.get(date);
 
   days.set(date, {
     time: data.time,
@@ -99,8 +112,17 @@ export function saveDayData(date: string, data: DayData) {
     milkBuyer: data.milkBuyer,
     historyRoma: data.historyRoma,
     historyZhenya: data.historyZhenya,
-    updatedAt: Date.now(),
+    updatedAt: prev && mainParams(prev) === mainParams(data) ? prev.updatedAt || Date.now() : Date.now(),
   });
+}
+
+export function saveHistoryData(date: string, historyRoma: string, historyZhenya: string) {
+  if (!yDoc) return;
+  const days = yDoc.getMap<any>('days');
+  const prev = days.get(date);
+  if (!prev) return;
+
+  days.set(date, { ...prev, historyRoma, historyZhenya });
 }
 
 export function hasDayData(date: string): boolean {
