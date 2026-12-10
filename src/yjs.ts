@@ -13,6 +13,7 @@ export interface DayData {
   betText: string;
   milk: 'yes' | 'no' | '';
   milkBuyer: string;
+  updatedAt?: number;
 }
 
 export function getYMap() {
@@ -61,11 +62,11 @@ export function getUsers() {
 }
 
 export function getDayData(date: string): DayData {
-  if (!yDoc) return { time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' };
+  if (!yDoc) return { time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '', updatedAt: 0 };
   const days = yDoc.getMap<any>('days');
 
   const raw = days.get(date);
-  if (!raw) return { time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' };
+  if (!raw) return { time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '', updatedAt: 0 };
 
   return {
     time: raw.time || '16:00',
@@ -74,6 +75,7 @@ export function getDayData(date: string): DayData {
     betText: raw.betText || '',
     milk: (raw.milk as 'yes' | 'no' | '') || '',
     milkBuyer: raw.milkBuyer || '',
+    updatedAt: raw.updatedAt || 0,
   };
 }
 
@@ -88,6 +90,7 @@ export function saveDayData(date: string, data: DayData) {
     betText: data.betText,
     milk: data.milk,
     milkBuyer: data.milkBuyer,
+    updatedAt: Date.now(),
   });
 }
 

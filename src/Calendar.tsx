@@ -47,6 +47,17 @@ function isTooFarDate(d: Date): boolean {
   return startOfDay(d) - startOfDay(new Date()) > MAX_DAYS_AHEAD * DAY_MS;
 }
 
+function formatUpdated(ts?: number): string {
+  if (!ts) return '—';
+  return new Date(ts).toLocaleString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 function getDaysInMonth(year: number, month: number): { date: Date; otherMonth: boolean }[] {
   const days: { date: Date; otherMonth: boolean }[] = [];
   const firstDay = new Date(year, month, 1);
@@ -78,6 +89,8 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [, setTick] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' });
   const [notice, setNotice] = useState<string>('');
@@ -98,14 +111,34 @@ export default function Calendar({ roomId }: CalendarProps) {
     closeModal();
   }, [modalDate, form, closeModal]);
 
-  const cancelTraining = useCallback(() => {
+  const closeDetails = useCallback(() => {
+    setDetailsOpen(false);
+    setConfirmOpen(false);
+    setModalDate('');
+  }, []);
+
+  const editFromDetails = useCallback(() => {
+    setDetailsOpen(false);
+    setForm(getDayData(modalDate));
+    setModalOpen(true);
+  }, [modalDate]);
+
+  const confirmCancelTraining = useCallback(() => {
     clearDayData(modalDate);
-    closeModal();
-  }, [modalDate, closeModal]);
+    setConfirmOpen(false);
+    setDetailsOpen(false);
+    setModalOpen(false);
+    setModalDate('');
+  }, [modalDate]);
 
   const handleDayClick = useCallback((dateStr: string, date: Date) => {
     if (isTooFarDate(date)) {
       setNotice('РАНО СТАВИТЬ ЭТОТ ДЕНЬ');
+      return;
+    }
+    if (hasDayData(dateStr)) {
+      setModalDate(dateStr);
+      setDetailsOpen(true);
       return;
     }
     openModal(dateStr);
@@ -152,6 +185,8 @@ export default function Calendar({ roomId }: CalendarProps) {
     .map(str => ({ str, date: parseDate(str) }))
     .filter(({ date }) => !isPastDate(date))
     .sort((a, b) => a.str.localeCompare(b.str));
+
+  const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
 
   const adjustTime = (delta: number) => {
     const match = form.time.match(/^(\d{1,2}):(\d{2})$/);
@@ -248,6 +283,55 @@ export default function Calendar({ roomId }: CalendarProps) {
           <div className="notice" onClick={e => e.stopPropagation()}>
             <p className="notice-text">{notice}</p>
             <button className="btn-save notice-ok" onClick={() => setNotice('')}>Понятно</button>
+          </div>
+        </div>
+      )}
+
+      {detailsOpen && detailsData && (
+        <div className="modal-overlay" onClick={closeDetails}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{modalDate ? parseDate(modalDate).getDate() + ' ' + MONTHS_RU[parseDate(modalDate).getMonth()] + ' ' + parseDate(modalDate).getFullYear() : ''}</h3>
+              <button className="modal-close" onClick={closeDetails}>✕</button>
+            </div>
+
+            <div className="details-list">
+              <div className="details-row">
+                <span className="details-label">⏰ Время</span>
+                <span className="details-value">{detailsData.time}</span>
+              </div>
+              <div className="details-row">
+                <span className="details-label">📍 Место встречи</span>
+                <span className="details-value">{detailsData.place || '—'}</span>
+              </div>
+              <div className="details-row">
+                <span className="details-label">🤼 Спор кто опоздает</span>
+                <span className="details-value">
+                  {detailsData.bet === 'yes'
+                    ? `Да${detailsData.betText ? ` — ${detailsData.betText}` : ''}`
+                    : 'Нет'}
+                </span>
+              </div>
+              <div className="details-row">
+                <span className="details-label">🥛 Покупаем молоко</span>
+                <span className="details-value">
+                  {detailsData.milk === 'yes'
+                    ? `Да${detailsData.milkBuyer ? ` — ${detailsData.milkBuyer}` : ''}`
+                    : 'Нет'}
+                </span>
+              </div>
+            </div>
+
+            <p className="details-updated">Изменено: {formatUpdated(detailsData.updatedAt)}</p>
+
+            <div className="modal-actions">
+              <button className="btn-cancel" onClick={closeDetails}>Закрыть</button>
+              <button className="btn-save" onClick={editFromDetails}>✏️ Изменить</button>
+            </div>
+
+            <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
+              🗑️ Отменить треню
+            </button>
           </div>
         </div>
       )}
@@ -362,7 +446,7 @@ export default function Calendar({ roomId }: CalendarProps) {
             </div>
 
             {hasDayData(modalDate) && (
-              <button className="btn-clear" onClick={cancelTraining}>
+              <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
                 🗑️ Отменить тренировку
               </button>
             )}
@@ -370,6 +454,18 @@ export default function Calendar({ roomId }: CalendarProps) {
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeModal}>Отмена</button>
               <button className="btn-save" onClick={saveAndClose}>Сохранить</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmOpen && (
+        <div className="modal-overlay" onClick={() => setConfirmOpen(false)}>
+          <div className="notice" onClick={e => e.stopPropagation()}>
+            <p className="notice-text">Ты уверен, хуйло?</p>
+            <div className="notice-actions">
+              <button className="btn-cancel" onClick={() => setConfirmOpen(false)}>Нет</button>
+              <button className="btn-danger" onClick={confirmCancelTraining}>Да</button>
             </div>
           </div>
         </div>
