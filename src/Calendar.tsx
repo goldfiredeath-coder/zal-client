@@ -358,9 +358,11 @@ export default function Calendar({ roomId }: CalendarProps) {
 
             <p className="details-updated">Изменено: {formatUpdated(detailsData.updatedAt)}</p>
 
-            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
-              📓 История тренировки
-            </button>
+            {!historyReadOnly && (
+              <button className="history-btn" onClick={() => setHistoryOpen(true)}>
+                📓 История тренировки
+              </button>
+            )}
 
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeDetails}>Закрыть</button>
@@ -509,9 +511,11 @@ export default function Calendar({ roomId }: CalendarProps) {
               </button>
             )}
 
-            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
-              📓 История тренировки
-            </button>
+            {!historyReadOnly && (
+              <button className="history-btn" onClick={() => setHistoryOpen(true)}>
+                📓 История тренировки
+              </button>
+            )}
 
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeModal}>Отмена</button>
