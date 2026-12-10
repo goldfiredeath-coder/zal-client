@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
-import { getYMap, getDayData, saveDayData, hasDayData, clearDayData } from './yjs';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { getYMap, getDayData, saveDayData, hasDayData, clearDayData, setSelectedDate } from './yjs';
 import type { DayData } from './yjs';
 
 interface CalendarProps {
@@ -76,7 +76,8 @@ function getDateColor(dayData: DayData): 'default' | 'red' | 'green' {
 }
 
 export default function Calendar({ roomId }: CalendarProps) {
-  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedDate, setSelectedDateState] = useState<string>('');
+  const selectedDateRef = useRef('');
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
   const [users, setUsers] = useState<Map<number, string>>(new Map());
@@ -87,6 +88,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', bet: '', betText: '', milk: '', milkBuyer: '' });
 
   const openModal = useCallback((dateStr: string) => {
+    setSelectedDate(dateStr);
     setModalDate(dateStr);
     setForm(getDayData(dateStr));
     setModalOpen(true);
@@ -115,7 +117,16 @@ export default function Calendar({ roomId }: CalendarProps) {
 
   useEffect(() => {
     const handleChange = () => {
-      setSelectedDate(getYMap()?.get('selectedDate')?.toString() || '');
+      const next = getYMap()?.get('selectedDate')?.toString() || '';
+      if (next !== selectedDateRef.current) {
+        selectedDateRef.current = next;
+        setSelectedDateState(next);
+        if (next) {
+          const d = parseDate(next);
+          setCurrentMonth(d.getMonth());
+          setCurrentYear(d.getFullYear());
+        }
+      }
       setTick(t => t + 1);
     };
 

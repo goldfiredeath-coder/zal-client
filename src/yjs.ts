@@ -1,8 +1,10 @@
 import * as Y from 'yjs';
 import { WebsocketProvider } from 'y-websocket';
+import { IndexeddbPersistence } from 'y-indexeddb';
 
 let yDoc: Y.Doc | null = null;
 let yProvider: WebsocketProvider | null = null;
+let yPersistence: IndexeddbPersistence | null = null;
 
 export interface DayData {
   time: string;
@@ -17,12 +19,22 @@ export function getYMap() {
   return yDoc?.getMap('gym-date');
 }
 
+export function setSelectedDate(date: string) {
+  if (!yDoc) return;
+  yDoc.getMap<any>('gym-date').set('selectedDate', date);
+}
+
 export function connect(roomId: string) {
   if (yDoc) return;
 
   yDoc = new Y.Doc();
 
   yDoc.on('update', () => {
+    window.dispatchEvent(new Event('yjs-change'));
+  });
+
+  yPersistence = new IndexeddbPersistence('zal-db', yDoc);
+  yPersistence.on('synced', () => {
     window.dispatchEvent(new Event('yjs-change'));
   });
 
@@ -95,8 +107,10 @@ export function clearDayData(date: string) {
 }
 
 export function disconnect() {
+  yPersistence?.destroy();
   yProvider?.destroy();
   yDoc?.destroy();
+  yPersistence = null;
   yProvider = null;
   yDoc = null;
 }
