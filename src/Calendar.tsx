@@ -92,7 +92,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
-  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: '', bet: '', betText: '', milk: '', milkBuyer: '' });
+  const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '' });
   const [notice, setNotice] = useState<string>('');
 
   const openModal = useCallback((dateStr: string) => {
@@ -306,7 +306,7 @@ export default function Calendar({ roomId }: CalendarProps) {
               </div>
               <div className="details-row">
                 <span className="details-label">🏋️ Что треним</span>
-                <span className="details-value">{detailsData.workout || '—'}</span>
+                <span className="details-value">{detailsData.workout.length ? detailsData.workout.join(', ') : '—'}</span>
               </div>
               <div className="details-row">
                 <span className="details-label">🤼 Спор кто опоздает</span>
@@ -391,8 +391,13 @@ export default function Calendar({ roomId }: CalendarProps) {
                 {['Сиськи', 'Ноги', 'Спина', 'Руки', 'Плечи'].map(name => (
                   <button
                     key={name}
-                    className={`quick-btn${form.workout === name ? ' active' : ''}`}
-                    onClick={() => setForm(f => ({ ...f, workout: name }))}
+                    className={`quick-btn${form.workout.includes(name) ? ' active' : ''}`}
+                    onClick={() => setForm(f => ({
+                      ...f,
+                      workout: f.workout.includes(name)
+                        ? f.workout.filter(w => w !== name)
+                        : [...f.workout, name],
+                    }))}
                   >
                     {name}
                   </button>

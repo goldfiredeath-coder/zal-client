@@ -9,7 +9,7 @@ let yPersistence: IndexeddbPersistence | null = null;
 export interface DayData {
   time: string;
   place: string;
-  workout: string;
+  workout: string[];
   bet: 'yes' | 'no' | '';
   betText: string;
   milk: 'yes' | 'no' | '';
@@ -63,16 +63,16 @@ export function getUsers() {
 }
 
 export function getDayData(date: string): DayData {
-  if (!yDoc) return { time: '16:00', place: '', workout: '', bet: '', betText: '', milk: '', milkBuyer: '', updatedAt: 0 };
+  if (!yDoc) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', updatedAt: 0 };
   const days = yDoc.getMap<any>('days');
 
   const raw = days.get(date);
-  if (!raw) return { time: '16:00', place: '', workout: '', bet: '', betText: '', milk: '', milkBuyer: '', updatedAt: 0 };
+  if (!raw) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', updatedAt: 0 };
 
   return {
     time: raw.time || '16:00',
     place: raw.place || '',
-    workout: raw.workout || '',
+    workout: Array.isArray(raw.workout) ? raw.workout : raw.workout ? [raw.workout] : [],
     bet: (raw.bet as 'yes' | 'no' | '') || '',
     betText: raw.betText || '',
     milk: (raw.milk as 'yes' | 'no' | '') || '',
