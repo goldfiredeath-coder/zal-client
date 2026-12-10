@@ -21,52 +21,145 @@ export interface DayData {
   updatedAt?: number;
 }
 
-export function getYMap() {
-  return yDoc?.getMap('gym-date');
-}
+const MAIN_FIELDS = ['time', 'place', 'workout', 'bet', 'betText', 'milk', 'milkBuyer'] as const;
 
-const SEED_DAYS: Record<string, Record<string, string>> = {
+const RECOVERY_DAYS: Record<string, Partial<DayData>> = {
   '2026-12-10': {
     historyRoma: 'Присед 140 3 на 3, жим гантелей 45кг 4 подхода (в двух подходах сам поднял гантели)',
+    historyZhenya: 'Поднял хуй к носу',
+    weightRoma: '103',
+    weightZhenya: 'Жирный',
   },
 };
 
-function applySeeds() {
+function emptyDay(): DayData {
+  return {
+    time: '16:00',
+    place: '',
+    workout: [],
+    bet: '',
+    betText: '',
+    milk: '',
+    milkBuyer: '',
+    historyRoma: '',
+    historyZhenya: '',
+    weightRoma: '',
+    weightZhenya: '',
+    updatedAt: 0,
+  };
+}
+
+function normalizeWorkout(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === 'string' && value) return [value];
+  return [];
+}
+
+function readDay(entry: any): DayData {
+  const get = (key: string): any => (entry instanceof Y.Map ? entry.get(key) : entry?.[key]);
+  const day = emptyDay();
+
+  return {
+    ...day,
+    time: get('time') || day.time,
+    place: get('place') || '',
+    workout: normalizeWorkout(get('workout')),
+    bet: (get('bet') as DayData['bet']) || '',
+    betText: get('betText') || '',
+    milk: (get('milk') as DayData['milk']) || '',
+    milkBuyer: get('milkBuyer') || '',
+    historyRoma: get('historyRoma') || '',
+    historyZhenya: get('historyZhenya') || '',
+    weightRoma: get('weightRoma') || '',
+    weightZhenya: get('weightZhenya') || '',
+    updatedAt: get('updatedAt') || 0,
+  };
+}
+
+function mainSignature(day: DayData): string {
+  return JSON.stringify(MAIN_FIELDS.map(field => day[field]));
+}
+
+function writeDay(days: Y.Map<any>, date: string, day: DayData): void {
+  const fields: Record<string, unknown> = {
+    time: day.time,
+    place: day.place,
+    workout: day.workout,
+    bet: day.bet,
+    betText: day.betText,
+    milk: day.milk,
+    milkBuyer: day.milkBuyer,
+    historyRoma: day.historyRoma,
+    historyZhenya: day.historyZhenya,
+    weightRoma: day.weightRoma,
+    weightZhenya: day.weightZhenya,
+    updatedAt: day.updatedAt ?? 0,
+  };
+
+  const prev = days.get(date);
+
+  if (prev instanceof Y.Map) {
+    for (const [key, value] of Object.entries(fields)) {
+      prev.set(key, value);
+    }
+    return;
+  }
+
+  const entry = new Y.Map<any>();
+  for (const [key, value] of Object.entries(fields)) {
+    entry.set(key, value);
+  }
+  days.set(date, entry);
+}
+
+const RECOVERY_FLAG = 'zal-recovery-2026-12-10-v1';
+
+function applyRecovery(): void {
   if (!yDoc) return;
+
+  try {
+    if (localStorage.getItem(RECOVERY_FLAG)) return;
+  } catch {
+    // localStorage may be unavailable — recover anyway
+  }
+
   const days = yDoc.getMap<any>('days');
 
-  for (const [date, seed] of Object.entries(SEED_DAYS)) {
-    const prev = days.get(date);
-    const next = prev
-      ? { ...prev }
-      : {
-          time: '16:00',
-          place: '',
-          workout: [],
-          bet: '',
-          betText: '',
-          milk: '',
-          milkBuyer: '',
-          historyRoma: '',
-          historyZhenya: '',
-          weightRoma: '',
-          weightZhenya: '',
-          updatedAt: Date.now(),
-        };
+  for (const [date, patch] of Object.entries(RECOVERY_DAYS)) {
+    const existing = days.get(date);
+    // Never create a day from scratch: only fill fields that were lost.
+    if (!existing) continue;
 
+    const day = readDay(existing);
     let changed = false;
-    for (const [key, value] of Object.entries(seed)) {
-      if (!next[key]) {
-        next[key] = value;
+
+    for (const [key, value] of Object.entries(patch)) {
+      const current = day[key as keyof DayData];
+      const isEmpty = Array.isArray(current) ? current.length === 0 : !current;
+      if (isEmpty) {
+        (day as any)[key] = value;
         changed = true;
       }
     }
 
-    if (changed) days.set(date, next);
+    if (changed) {
+      writeDay(days, date, day);
+    }
+  }
+
+  try {
+    localStorage.setItem(RECOVERY_FLAG, '1');
+  } catch {
+    // ignore
   }
 }
 
+export function getYMap() {
+  return yDoc?.getMap('gym-date');
+}
+
 export function connect(roomId: string) {
+  void roomId;
   if (yDoc) return;
 
   yDoc = new Y.Doc();
@@ -77,12 +170,18 @@ export function connect(roomId: string) {
 
   yPersistence = new IndexeddbPersistence('zal-db', yDoc);
   yPersistence.on('synced', () => {
-    applySeeds();
     window.dispatchEvent(new Event('yjs-change'));
   });
 
   yProvider = new WebsocketProvider('wss://zal-server.layero.app', 'sync', yDoc, {
     connect: true,
+  });
+
+  yProvider.on('sync', (isSynced: boolean) => {
+    if (isSynced) {
+      applyRecovery();
+    }
+    window.dispatchEvent(new Event('yjs-change'));
   });
 
   const myId = Math.floor(Math.random() * 10000);
@@ -109,59 +208,23 @@ export function getUsers() {
 }
 
 export function getDayData(date: string): DayData {
-  if (!yDoc) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '', updatedAt: 0 };
-  const days = yDoc.getMap<any>('days');
+  if (!yDoc) return emptyDay();
 
-  const raw = days.get(date);
-  if (!raw) return { time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '', updatedAt: 0 };
-
-  return {
-    time: raw.time || '16:00',
-    place: raw.place || '',
-    workout: Array.isArray(raw.workout) ? raw.workout : raw.workout ? [raw.workout] : [],
-    bet: (raw.bet as 'yes' | 'no' | '') || '',
-    betText: raw.betText || '',
-    milk: (raw.milk as 'yes' | 'no' | '') || '',
-    milkBuyer: raw.milkBuyer || '',
-    historyRoma: raw.historyRoma || '',
-    historyZhenya: raw.historyZhenya || '',
-    weightRoma: raw.weightRoma || '',
-    weightZhenya: raw.weightZhenya || '',
-    updatedAt: raw.updatedAt || 0,
-  };
-}
-
-function mainParams(data: any): string {
-  return JSON.stringify([
-    data.time,
-    data.place,
-    data.workout,
-    data.bet,
-    data.betText,
-    data.milk,
-    data.milkBuyer,
-  ]);
+  const entry = yDoc.getMap<any>('days').get(date);
+  return entry ? readDay(entry) : emptyDay();
 }
 
 export function saveDayData(date: string, data: DayData) {
   if (!yDoc) return;
-  const days = yDoc.getMap<any>('days');
-  const prev = days.get(date);
 
-  days.set(date, {
-    time: data.time,
-    place: data.place,
-    workout: data.workout,
-    bet: data.bet,
-    betText: data.betText,
-    milk: data.milk,
-    milkBuyer: data.milkBuyer,
-    historyRoma: data.historyRoma,
-    historyZhenya: data.historyZhenya,
-    weightRoma: data.weightRoma,
-    weightZhenya: data.weightZhenya,
-    updatedAt: prev && mainParams(prev) === mainParams(data) ? prev.updatedAt || Date.now() : Date.now(),
-  });
+  const days = yDoc.getMap<any>('days');
+  const prevEntry = days.get(date);
+  const prevDay = prevEntry ? readDay(prevEntry) : null;
+  const updatedAt = prevDay && mainSignature(prevDay) === mainSignature(data)
+    ? prevDay.updatedAt || Date.now()
+    : Date.now();
+
+  writeDay(days, date, { ...data, updatedAt });
 }
 
 export function saveHistoryData(
@@ -169,11 +232,16 @@ export function saveHistoryData(
   history: { historyRoma: string; historyZhenya: string; weightRoma: string; weightZhenya: string },
 ) {
   if (!yDoc) return;
-  const days = yDoc.getMap<any>('days');
-  const prev = days.get(date);
-  if (!prev) return;
 
-  days.set(date, { ...prev, ...history });
+  const days = yDoc.getMap<any>('days');
+  const prevEntry = days.get(date);
+  if (!prevEntry) return;
+
+  const day = readDay(prevEntry);
+  writeDay(days, date, {
+    ...day,
+    ...history,
+  });
 }
 
 export function hasDayData(date: string): boolean {
