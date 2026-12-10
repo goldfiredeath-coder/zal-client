@@ -369,7 +369,7 @@ export default function Calendar({ roomId }: CalendarProps) {
                 className="modal-input"
               />
               <div className="quick-buttons">
-                {['Щерба', 'Дунайская 92', 'Шинка'].map(name => (
+                {['Щерба', 'Дунайская 92', 'Шинка', 'Метро Ботаника'].map(name => (
                   <button
                     key={name}
                     className={`quick-btn${form.place === name ? ' active' : ''}`}
