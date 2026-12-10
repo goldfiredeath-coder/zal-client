@@ -13,8 +13,6 @@ export interface DayData {
   milkBuyer: string;
 }
 
-export type { DayData };
-
 export function getYMap() {
   return yDoc?.getMap('gym-date');
 }
