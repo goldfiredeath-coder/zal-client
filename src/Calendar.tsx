@@ -92,7 +92,6 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyReadOnly, setHistoryReadOnly] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '' });
   const [notice, setNotice] = useState<string>('');
@@ -134,7 +133,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalDate]);
 
   const saveHistory = useCallback(() => {
-    if (historyReadOnly) {
+    if (!modalDate || !isToday(parseDate(modalDate))) {
       setHistoryOpen(false);
       return;
     }
@@ -145,7 +144,7 @@ export default function Calendar({ roomId }: CalendarProps) {
       weightZhenya: form.weightZhenya,
     });
     setHistoryOpen(false);
-  }, [historyReadOnly, modalDate, form.historyRoma, form.historyZhenya, form.weightRoma, form.weightZhenya]);
+  }, [modalDate, form.historyRoma, form.historyZhenya, form.weightRoma, form.weightZhenya]);
 
   const handleDayClick = useCallback((dateStr: string, date: Date) => {
     if (isTooFarDate(date)) {
@@ -159,7 +158,6 @@ export default function Calendar({ roomId }: CalendarProps) {
       if (booked) {
         setModalDate(dateStr);
         setForm(getDayData(dateStr));
-        setHistoryReadOnly(true);
         setHistoryOpen(true);
       }
       return;
@@ -218,6 +216,7 @@ export default function Calendar({ roomId }: CalendarProps) {
     .sort((a, b) => a.str.localeCompare(b.str));
 
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
+  const historyReadOnly = modalDate ? !isToday(parseDate(modalDate)) : true;
 
   const adjustTime = (delta: number) => {
     const match = form.time.match(/^(\d{1,2}):(\d{2})$/);
@@ -359,7 +358,7 @@ export default function Calendar({ roomId }: CalendarProps) {
 
             <p className="details-updated">Изменено: {formatUpdated(detailsData.updatedAt)}</p>
 
-            <button className="history-btn" onClick={() => { setHistoryReadOnly(false); setHistoryOpen(true); }}>
+            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
               📓 История тренировки
             </button>
 
@@ -510,7 +509,7 @@ export default function Calendar({ roomId }: CalendarProps) {
               </button>
             )}
 
-            <button className="history-btn" onClick={() => { setHistoryReadOnly(false); setHistoryOpen(true); }}>
+            <button className="history-btn" onClick={() => setHistoryOpen(true)}>
               📓 История тренировки
             </button>
 
