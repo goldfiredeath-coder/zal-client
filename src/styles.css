@@ -203,7 +203,7 @@ body {
   margin-top: 1.5rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--border);
-  text-align: left;
+  text-align: center;
 }
 
 .booked-text {
@@ -253,6 +253,11 @@ body {
   overflow-y: auto;
   box-shadow: 0 16px 64px rgba(0, 0, 0, 0.6);
   animation: slideUp 0.25s ease;
+}
+
+.modal-wide {
+  max-width: 92vw;
+  width: 900px;
 }
 
 @keyframes slideUp {
@@ -437,9 +442,17 @@ body {
 }
 
 .chart-svg {
-  width: 100%;
-  height: auto;
   display: block;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.chart-date {
+  fill: var(--text-muted);
+  font-size: 9px;
 }
 
 .chart-grid {

@@ -4,10 +4,11 @@ export interface WeightPoint {
   zhenya: number | null;
 }
 
-const VIEW_W = 400;
-const VIEW_H = 200;
-const PAD_X = 34;
-const PAD_Y = 24;
+const VIEW_H = 220;
+const PAD_X = 38;
+const PAD_TOP = 22;
+const PAD_BOTTOM = 34;
+const STEP = 56;
 
 function shortDate(date: string): string {
   const [, m, d] = date.split('-');
@@ -29,13 +30,15 @@ export default function WeightChart({ points }: { points: WeightPoint[] }) {
     );
   }
 
+  const width = Math.max(360, PAD_X * 2 + Math.max(points.length - 1, 0) * STEP);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
 
   const x = (i: number) =>
-    points.length === 1 ? VIEW_W / 2 : PAD_X + (i * (VIEW_W - 2 * PAD_X)) / (points.length - 1);
-  const y = (v: number) => VIEW_H - PAD_Y - ((v - min) / span) * (VIEW_H - 2 * PAD_Y);
+    points.length === 1 ? width / 2 : PAD_X + i * STEP;
+  const y = (v: number) =>
+    VIEW_H - PAD_BOTTOM - ((v - min) / span) * (VIEW_H - PAD_TOP - PAD_BOTTOM);
 
   const linePath = (key: 'roma' | 'zhenya') => {
     let d = '';
@@ -69,22 +72,25 @@ export default function WeightChart({ points }: { points: WeightPoint[] }) {
 
   return (
     <div className="weight-chart">
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="chart-svg" preserveAspectRatio="xMidYMid meet">
-        <line x1={PAD_X} y1={y(min)} x2={VIEW_W - PAD_X} y2={y(min)} className="chart-grid" />
-        <line x1={PAD_X} y1={y(max)} x2={VIEW_W - PAD_X} y2={y(max)} className="chart-grid" />
-        <text x={2} y={y(max) + 4} className="chart-axis">{max}</text>
-        <text x={2} y={y(min) + 4} className="chart-axis">{min}</text>
+      <div className="chart-scroll">
+        <svg width={width} height={VIEW_H} className="chart-svg">
+          <line x1={PAD_X} y1={y(min)} x2={width - PAD_X} y2={y(min)} className="chart-grid" />
+          <line x1={PAD_X} y1={y(max)} x2={width - PAD_X} y2={y(max)} className="chart-grid" />
+          <text x={2} y={y(max) + 4} className="chart-axis">{max}</text>
+          <text x={2} y={y(min) + 4} className="chart-axis">{min}</text>
 
-        <path d={linePath('roma')} className="chart-line chart-line-roma" />
-        <path d={linePath('zhenya')} className="chart-line chart-line-zhenya" />
-        {dots('roma')}
-        {dots('zhenya')}
+          <path d={linePath('roma')} className="chart-line chart-line-roma" />
+          <path d={linePath('zhenya')} className="chart-line chart-line-zhenya" />
+          {dots('roma')}
+          {dots('zhenya')}
 
-        <text x={PAD_X} y={VIEW_H - 6} className="chart-axis">{shortDate(points[0].date)}</text>
-        <text x={VIEW_W - PAD_X} y={VIEW_H - 6} className="chart-axis" textAnchor="end">
-          {shortDate(points[points.length - 1].date)}
-        </text>
-      </svg>
+          {points.map((p, i) => (
+            <text key={`d-${i}`} x={x(i)} y={VIEW_H - 10} className="chart-date" textAnchor="middle">
+              {shortDate(p.date)}
+            </text>
+          ))}
+        </svg>
+      </div>
 
       <div className="chart-legend">
         <span className="chart-legend-item">

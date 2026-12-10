@@ -14,6 +14,11 @@ const MONTHS_RU = [
 
 const DAYS_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
+const MONTHS_RU_GEN = [
+  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS_AHEAD = 14;
 
@@ -67,9 +72,9 @@ function formatWeight(value: string): string {
 }
 
 function toNumber(value: string): number | null {
-  const trimmed = (value || '').trim().replace(',', '.');
-  if (!trimmed) return null;
-  const numeric = Number(trimmed);
+  const match = (value || '').replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const numeric = Number(match[0]);
   return Number.isFinite(numeric) ? numeric : null;
 }
 
@@ -239,6 +244,24 @@ export default function Calendar({ roomId }: CalendarProps) {
     })
     .filter(point => point.roma !== null || point.zhenya !== null);
 
+  const bookedLabel = (() => {
+    const groups = new Map<string, { month: number; days: number[] }>();
+    for (const { date } of bookedDates) {
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      const group = groups.get(key) ?? { month: date.getMonth(), days: [] };
+      group.days.push(date.getDate());
+      groups.set(key, group);
+    }
+
+    const parts: string[] = [];
+    for (const [key, group] of groups) {
+      const year = Number(key.split('-')[0]);
+      const suffix = year === new Date().getFullYear() ? '' : ` ${year}`;
+      parts.push(`${group.days.join(', ')} ${MONTHS_RU_GEN[group.month]}${suffix}`);
+    }
+    return parts.join(', ');
+  })();
+
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
   const historyReadOnly = modalDate ? !isToday(parseDate(modalDate)) : true;
 
@@ -317,9 +340,7 @@ export default function Calendar({ roomId }: CalendarProps) {
       {bookedDates.length > 0 && (
         <div className="booked-info">
           <p className="booked-text">
-            📅 Выбрано: <strong>
-              {bookedDates.map(({ date }) => `${date.getDate()} ${MONTHS_RU[date.getMonth()]}`).join(', ')}
-            </strong>
+            📅 Выбрано: <strong>{bookedLabel}</strong>
           </p>
         </div>
       )}
@@ -332,11 +353,21 @@ export default function Calendar({ roomId }: CalendarProps) {
         </div>
       )}
 
-      <button className="chart-btn" onClick={() => setChartOpen(open => !open)}>
-        📈 График веса {chartOpen ? '▲' : '▼'}
+      <button className="chart-btn" onClick={() => setChartOpen(true)}>
+        📈 График веса
       </button>
 
-      {chartOpen && <WeightChart points={weightPoints} />}
+      {chartOpen && (
+        <div className="modal-overlay" onClick={() => setChartOpen(false)}>
+          <div className="modal modal-wide" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>📈 График веса</h3>
+              <button className="modal-close" onClick={() => setChartOpen(false)}>✕</button>
+            </div>
+            <WeightChart points={weightPoints} />
+          </div>
+        </div>
+      )}
 
       {notice && (
         <div className="modal-overlay" onClick={() => setNotice('')}>
