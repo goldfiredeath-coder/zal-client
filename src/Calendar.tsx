@@ -244,22 +244,15 @@ export default function Calendar({ roomId }: CalendarProps) {
     })
     .filter(point => point.roma !== null || point.zhenya !== null);
 
-  const bookedLabel = (() => {
-    const groups = new Map<string, { month: number; days: number[] }>();
-    for (const { date } of bookedDates) {
+  const bookedGroups = (() => {
+    const groups = new Map<string, { month: number; year: number; days: { dateStr: string; date: Date }[] }>();
+    for (const { str, date } of bookedDates) {
       const key = `${date.getFullYear()}-${date.getMonth()}`;
-      const group = groups.get(key) ?? { month: date.getMonth(), days: [] };
-      group.days.push(date.getDate());
+      const group = groups.get(key) ?? { month: date.getMonth(), year: date.getFullYear(), days: [] };
+      group.days.push({ dateStr: str, date });
       groups.set(key, group);
     }
-
-    const parts: string[] = [];
-    for (const [key, group] of groups) {
-      const year = Number(key.split('-')[0]);
-      const suffix = year === new Date().getFullYear() ? '' : ` ${year}`;
-      parts.push(`${group.days.join(', ')} ${MONTHS_RU_GEN[group.month]}${suffix}`);
-    }
-    return parts.join(', ');
+    return Array.from(groups.values());
   })();
 
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
@@ -340,7 +333,28 @@ export default function Calendar({ roomId }: CalendarProps) {
       {bookedDates.length > 0 && (
         <div className="booked-info">
           <p className="booked-text">
-            📅 Выбрано: <strong>{bookedLabel}</strong>
+            📅 Выбрано:{' '}
+            <strong>
+              {bookedGroups.map((group, groupIndex) => (
+                <span key={`${group.year}-${group.month}`}>
+                  {groupIndex > 0 && ', '}
+                  {group.days.map(({ dateStr, date }, index) => (
+                    <span key={dateStr}>
+                      {index > 0 && ', '}
+                      <button
+                        type="button"
+                        className="booked-day"
+                        onClick={() => handleDayClick(dateStr, date)}
+                      >
+                        {date.getDate()}
+                      </button>
+                    </span>
+                  ))}
+                  {' '}{MONTHS_RU_GEN[group.month]}
+                  {group.year === new Date().getFullYear() ? '' : ` ${group.year}`}
+                </span>
+              ))}
+            </strong>
           </p>
         </div>
       )}
