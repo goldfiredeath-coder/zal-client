@@ -530,50 +530,62 @@ export default function Calendar({ roomId }: CalendarProps) {
               <button className="modal-close" onClick={() => setHistoryOpen(false)}>✕</button>
             </div>
 
-            {historyReadOnly && (
-              <p className="details-updated">🏛 Архив · только просмотр</p>
-            )}
-
-            <div className="modal-section">
-              <label className="modal-label">Рома</label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={form.weightRoma}
-                onChange={e => setForm(f => ({ ...f, weightRoma: e.target.value }))}
-                readOnly={historyReadOnly}
-                placeholder="Вес тела, кг"
-                className="modal-input history-weight"
-              />
-              <textarea
-                value={form.historyRoma}
-                onChange={e => setForm(f => ({ ...f, historyRoma: e.target.value }))}
-                readOnly={historyReadOnly}
-                placeholder="Что сделал Рома..."
-                rows={4}
-                className="modal-input history-field"
-              />
+            <div className="history-card">
+              <div className="history-card-head">
+                <span className="history-name">Рома</span>
+                {historyReadOnly ? (
+                  <span className="history-weight-value">{form.weightRoma ? `${form.weightRoma} кг` : '—'}</span>
+                ) : (
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={form.weightRoma}
+                    onChange={e => setForm(f => ({ ...f, weightRoma: e.target.value }))}
+                    placeholder="Вес, кг"
+                    className="modal-input history-weight-inline"
+                  />
+                )}
+              </div>
+              {historyReadOnly ? (
+                <p className="history-text">{form.historyRoma || '—'}</p>
+              ) : (
+                <textarea
+                  value={form.historyRoma}
+                  onChange={e => setForm(f => ({ ...f, historyRoma: e.target.value }))}
+                  placeholder="Что сделал Рома..."
+                  rows={4}
+                  className="modal-input history-field"
+                />
+              )}
             </div>
 
-            <div className="modal-section">
-              <label className="modal-label">Женя</label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={form.weightZhenya}
-                onChange={e => setForm(f => ({ ...f, weightZhenya: e.target.value }))}
-                readOnly={historyReadOnly}
-                placeholder="Вес тела, кг"
-                className="modal-input history-weight"
-              />
-              <textarea
-                value={form.historyZhenya}
-                onChange={e => setForm(f => ({ ...f, historyZhenya: e.target.value }))}
-                readOnly={historyReadOnly}
-                placeholder="Что сделал Женя..."
-                rows={4}
-                className="modal-input history-field"
-              />
+            <div className="history-card">
+              <div className="history-card-head">
+                <span className="history-name">Женя</span>
+                {historyReadOnly ? (
+                  <span className="history-weight-value">{form.weightZhenya ? `${form.weightZhenya} кг` : '—'}</span>
+                ) : (
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={form.weightZhenya}
+                    onChange={e => setForm(f => ({ ...f, weightZhenya: e.target.value }))}
+                    placeholder="Вес, кг"
+                    className="modal-input history-weight-inline"
+                  />
+                )}
+              </div>
+              {historyReadOnly ? (
+                <p className="history-text">{form.historyZhenya || '—'}</p>
+              ) : (
+                <textarea
+                  value={form.historyZhenya}
+                  onChange={e => setForm(f => ({ ...f, historyZhenya: e.target.value }))}
+                  placeholder="Что сделал Женя..."
+                  rows={4}
+                  className="modal-input history-field"
+                />
+              )}
             </div>
 
             <div className="modal-actions">
