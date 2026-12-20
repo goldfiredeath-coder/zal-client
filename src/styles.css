@@ -90,15 +90,36 @@ body {
   color: var(--accent);
 }
 
-.name-hint {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+.login-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  text-align: left;
+}
+
+.login-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
   margin-bottom: 1rem;
+}
+
+.login-input {
+  margin-bottom: 0.75rem;
+}
+
+.login-error {
+  color: var(--red);
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
   text-align: center;
 }
 
-.name-quick {
-  margin-bottom: 0.75rem;
+.login-btn {
+  width: 100%;
 }
 
 .btn-save:disabled {

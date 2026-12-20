@@ -34,6 +34,14 @@ export function setUserName(name: string): void {
   updateLocalAwareness();
 }
 
+export function clearUserName(): void {
+  try {
+    localStorage.removeItem(USER_NAME_KEY);
+  } catch {
+    // localStorage may be unavailable
+  }
+}
+
 export interface DayData {
   time: string;
   place: string;
