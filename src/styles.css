@@ -826,13 +826,13 @@ body {
   .modal-overlay {
     padding: 0.4rem;
     padding-bottom: calc(0.4rem + env(safe-area-inset-bottom));
-    align-items: flex-end;
+    align-items: center;
   }
 
   .modal {
     padding: 1rem 1rem 0;
     max-height: 90dvh;
-    border-radius: 18px 18px 14px 14px;
+    border-radius: 16px;
     overscroll-behavior: contain;
   }
 
