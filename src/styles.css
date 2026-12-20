@@ -804,7 +804,7 @@ body {
 
 @media (max-width: 520px) {
   body {
-    padding: 1rem 0.5rem;
+    padding: 0.5rem 0.5rem 1rem;
   }
 
   .title {
@@ -823,12 +823,108 @@ body {
     font-size: 1rem;
   }
 
+  .modal-overlay {
+    padding: 0.4rem;
+    padding-bottom: calc(0.4rem + env(safe-area-inset-bottom));
+    align-items: flex-end;
+  }
+
   .modal {
-    padding: 1.25rem;
-    max-height: 90vh;
+    padding: 1rem 1rem 0;
+    max-height: 90dvh;
+    border-radius: 18px 18px 14px 14px;
+    overscroll-behavior: contain;
+  }
+
+  .modal-wide {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .notice {
+    padding: 1rem;
+    max-height: 90dvh;
+  }
+
+  .modal-header {
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.7rem;
   }
 
   .modal-header h3 {
     font-size: 1rem;
+  }
+
+  .modal-section {
+    margin-bottom: 0.7rem;
+  }
+
+  .modal-label {
+    font-size: 0.7rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .modal-input,
+  .time-field {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .time-btn {
+    width: 36px;
+    height: 38px;
+    font-size: 1rem;
+  }
+
+  .quick-buttons {
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+  }
+
+  .quick-btn {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .radio-btn {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .history-btn,
+  .btn-clear {
+    margin-top: 0.9rem;
+    padding: 0.65rem 1rem;
+  }
+
+  .history-field {
+    min-height: 64px;
+  }
+
+  .history-card {
+    padding: 0.65rem 0.75rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .modal-actions {
+    position: sticky;
+    bottom: 0;
+    margin-top: 0.9rem;
+    padding: 0.75rem 0 0.9rem;
+    background: var(--bg-modal);
+    border-top: 1px solid var(--border);
+    z-index: 2;
+  }
+
+  .btn-cancel,
+  .btn-save,
+  .btn-danger {
+    padding: 0.65rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  .chart-btn {
+    margin-top: 1rem;
+    padding: 0.65rem 1rem;
   }
 }

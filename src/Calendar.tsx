@@ -439,14 +439,14 @@ export default function Calendar({ roomId }: CalendarProps) {
               </button>
             )}
 
+            <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
+              🗑️ Отменить треню
+            </button>
+
             <div className="modal-actions">
               <button className="btn-cancel" onClick={closeDetails}>Закрыть</button>
               <button className="btn-save" onClick={editFromDetails}>✏️ Изменить</button>
             </div>
-
-            <button className="btn-clear" onClick={() => setConfirmOpen(true)}>
-              🗑️ Отменить треню
-            </button>
           </div>
         </div>
       )}
