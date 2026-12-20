@@ -30,6 +30,23 @@ const RECOVERY_DAYS: Record<string, Partial<DayData>> = {
     weightRoma: '103',
     weightZhenya: 'Жирный',
   },
+  '2026-12-12': {
+    historyRoma: 'Тоже самое но бицепс 70кг',
+    historyZhenya: 'Становая, бицепс, тяга',
+    weightRoma: '102,5',
+    weightZhenya: '92,5',
+  },
+  '2026-12-14': {
+    historyRoma: 'Присед 150 на 1',
+    weightRoma: '104',
+    weightZhenya: '92,6',
+  },
+  '2026-12-16': {
+    weightRoma: '103',
+  },
+  '2026-12-19': {
+    weightRoma: '103',
+  },
 };
 
 function emptyDay(): DayData {
@@ -112,7 +129,7 @@ function writeDay(days: Y.Map<any>, date: string, day: DayData): void {
   days.set(date, entry);
 }
 
-const RECOVERY_FLAG = 'zal-recovery-2026-12-10-v1';
+const RECOVERY_FLAG = 'zal-seed-2026-12-v2';
 
 function applyRecovery(): void {
   if (!yDoc) return;
@@ -127,10 +144,7 @@ function applyRecovery(): void {
 
   for (const [date, patch] of Object.entries(RECOVERY_DAYS)) {
     const existing = days.get(date);
-    // Never create a day from scratch: only fill fields that were lost.
-    if (!existing) continue;
-
-    const day = readDay(existing);
+    const day = existing ? readDay(existing) : emptyDay();
     let changed = false;
 
     for (const [key, value] of Object.entries(patch)) {
@@ -143,6 +157,7 @@ function applyRecovery(): void {
     }
 
     if (changed) {
+      if (!existing) day.updatedAt = Date.now();
       writeDay(days, date, day);
     }
   }
