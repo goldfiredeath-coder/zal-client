@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "publish:server": "npm run build && node scripts/publish-server.cjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
