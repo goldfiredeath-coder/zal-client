@@ -5,6 +5,34 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 let yDoc: Y.Doc | null = null;
 let yProvider: WebsocketProvider | null = null;
 let yPersistence: IndexeddbPersistence | null = null;
+let localUserId = 0;
+
+const USER_NAME_KEY = 'zal-user-name';
+
+export function getUserName(): string {
+  try {
+    return localStorage.getItem(USER_NAME_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function updateLocalAwareness(): void {
+  if (!yProvider) return;
+  const name = getUserName() || `User ${localUserId}`;
+  yProvider.awareness.setLocalState({ user: { name, id: localUserId } });
+}
+
+export function setUserName(name: string): void {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  try {
+    localStorage.setItem(USER_NAME_KEY, trimmed);
+  } catch {
+    // localStorage may be unavailable
+  }
+  updateLocalAwareness();
+}
 
 export interface DayData {
   time: string;
@@ -205,10 +233,8 @@ export function connect(roomId: string) {
     window.dispatchEvent(new Event('yjs-change'));
   });
 
-  const myId = Math.floor(Math.random() * 10000);
-  yProvider.awareness.setLocalState({
-    user: { name: `User ${myId}`, id: myId },
-  });
+  localUserId = Math.floor(Math.random() * 10000);
+  updateLocalAwareness();
 
   yProvider.awareness.on('update', () => {
     window.dispatchEvent(new Event('awareness-change'));
