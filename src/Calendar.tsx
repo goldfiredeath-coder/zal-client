@@ -20,7 +20,7 @@ const MONTHS_RU_GEN = [
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_DAYS_AHEAD = 14;
+const MAX_DAYS_AHEAD = 7;
 
 function formatDate(d: Date): string {
   const y = d.getFullYear();
@@ -305,7 +305,7 @@ export default function Calendar({ roomId }: CalendarProps) {
           const booked = hasDayData(dateStr);
           const bookedPast = booked && past;
           const warning = booked && !past && getDayData(dateStr).bet === 'yes';
-          const disabled = otherMonth || (past && !booked);
+          const disabled = past && !booked;
 
           const className = [
             'calendar-day',
