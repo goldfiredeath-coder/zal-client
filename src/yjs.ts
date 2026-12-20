@@ -158,6 +158,12 @@ export function getYMap() {
   return yDoc?.getMap('gym-date');
 }
 
+function getServerUrl(): string {
+  if (import.meta.env.DEV) return 'ws://localhost:1234';
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}`;
+}
+
 export function connect(roomId: string) {
   void roomId;
   if (yDoc) return;
@@ -173,7 +179,7 @@ export function connect(roomId: string) {
     window.dispatchEvent(new Event('yjs-change'));
   });
 
-  yProvider = new WebsocketProvider('wss://zal-server.layero.app', 'sync', yDoc, {
+  yProvider = new WebsocketProvider(getServerUrl(), 'sync', yDoc, {
     connect: true,
   });
 
