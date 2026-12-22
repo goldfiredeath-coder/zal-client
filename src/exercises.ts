@@ -27,8 +27,8 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
     exercises: [
       { id: 'bicep-ez-bar', name: 'Подъем на бицепс Z гриф', multiplier: 1 },
       { id: 'bicep-scott-ez', name: 'Подъем на бицепс Z гриф на скамье Скота', multiplier: 1 },
-      { id: 'hammer-curl', name: 'Молотки с гантелями', multiplier: 2 },
-      { id: 'overhead-db-triceps', name: 'Жим гантели из-за головы на трицепс', multiplier: 2 },
+      { id: 'hammer-curl', name: 'Молотки с гантелями', multiplier: 1 },
+      { id: 'overhead-db-triceps', name: 'Жим гантели из-за головы на трицепс', multiplier: 1 },
       { id: 'french-press-ez', name: 'Французкий жим Z грифа', multiplier: 1 },
       { id: 'bicep-cable-rope', name: 'Подъем на бицепс каната в кроссовере', multiplier: 1 },
       { id: 'triceps-cable-rope', name: 'Жим на трицепс каната в кроссовере', multiplier: 1 },
@@ -38,7 +38,7 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
     id: 'shoulders',
     title: 'Плечи',
     exercises: [
-      { id: 'lateral-raises', name: 'Махи в стороны', multiplier: 2 },
+      { id: 'lateral-raises', name: 'Махи в стороны', multiplier: 1 },
       { id: 'upright-row', name: 'Тяга штанги, гири к подбородку', multiplier: 1 },
     ],
   },
@@ -64,10 +64,10 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
     id: 'presses',
     title: 'Жимы',
     exercises: [
-      { id: 'db-bench-incline', name: 'Жим гантелей на скамье 45°', multiplier: 2 },
+      { id: 'db-bench-incline', name: 'Жим гантелей на скамье 45°', multiplier: 1 },
       { id: 'bb-bench-incline', name: 'Жим штанги на скамье 45°', multiplier: 1 },
       { id: 'military-press', name: 'Армейский жим стоя', multiplier: 1 },
-      { id: 'military-press-db', name: 'Армейский жим гантелей сидя', multiplier: 2 },
+      { id: 'military-press-db', name: 'Армейский жим гантелей сидя', multiplier: 1 },
       { id: 'pec-deck', name: 'Бабочка', multiplier: 1 },
     ],
   },
@@ -94,7 +94,7 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
     title: 'Ноги',
     exercises: [
       { id: 'leg-press', name: 'Жим платформы 45°', multiplier: 1 },
-      { id: 'lunges', name: 'Выпады', multiplier: 2 },
+      { id: 'lunges', name: 'Выпады', multiplier: 1 },
       { id: 'calves-smith', name: 'Икры в смите', multiplier: 1 },
     ],
   },
