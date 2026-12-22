@@ -17,7 +17,15 @@ function shortDate(date: string): string {
   return `${d}.${m}`;
 }
 
-export default function WeightChart({ points, emptyText }: { points: WeightPoint[]; emptyText?: string }) {
+export default function WeightChart({
+  points,
+  emptyText,
+  kgStep = 1,
+}: {
+  points: WeightPoint[];
+  emptyText?: string;
+  kgStep?: number;
+}) {
   const values = points
     .flatMap(p => [p.roma, p.zhenya])
     .filter((v): v is number => v !== null);
@@ -33,8 +41,10 @@ export default function WeightChart({ points, emptyText }: { points: WeightPoint
   }
 
   const width = Math.max(320, PAD_X * 2 + Math.max(points.length - 1, 0) * STEP);
-  const minKg = Math.floor(Math.min(...values));
-  const maxKg = Math.max(Math.ceil(Math.max(...values)), minKg + 1);
+  const step = kgStep > 0 ? kgStep : 1;
+  const minKg = Math.floor(Math.min(...values) / step) * step;
+  let maxKg = Math.ceil(Math.max(...values) / step) * step;
+  if (maxKg <= minKg) maxKg = minKg + step;
   const spanKg = maxKg - minKg;
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
 
@@ -44,10 +54,10 @@ export default function WeightChart({ points, emptyText }: { points: WeightPoint
     PLOT_BOTTOM - ((v - minKg) / spanKg) * plotHeight;
 
   const kgTicks: number[] = [];
-  for (let kg = minKg; kg <= maxKg; kg++) {
+  for (let kg = minKg; kg <= maxKg; kg += step) {
     kgTicks.push(kg);
   }
-  const labelStep = plotHeight / spanKg >= 12 ? 1 : 2;
+  const labelStep = plotHeight / Math.max(kgTicks.length, 1) >= 12 ? 1 : 2;
 
   const linePath = (key: 'roma' | 'zhenya') => {
     const pts: { x: number; y: number }[] = [];

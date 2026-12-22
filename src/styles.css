@@ -586,6 +586,73 @@ body {
   color: var(--text-muted);
 }
 
+.strength-modal {
+  width: min(760px, calc(100vw - 16px));
+  max-width: none;
+  height: min(720px, 90dvh);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1rem 1rem 0;
+}
+
+.strength-modal .modal-header {
+  flex: 0 0 auto;
+}
+
+.strength-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 0.5rem;
+}
+
+.strength-modal-footer {
+  flex: 0 0 auto;
+  position: static;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0 0.9rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-modal);
+}
+
+@media (max-width: 520px) {
+  .strength-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .strength-modal {
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding: 0.75rem 0.75rem 0;
+  }
+
+  .strength-modal-footer {
+    padding-bottom: calc(0.9rem + env(safe-area-inset-bottom));
+  }
+
+  input,
+  textarea,
+  select,
+  .modal-input,
+  .time-field,
+  .history-field {
+    font-size: 16px;
+  }
+
+  button,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
 .weight-chart {
   margin-top: 1rem;
   padding: 1rem;

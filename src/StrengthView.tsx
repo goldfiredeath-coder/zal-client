@@ -43,61 +43,67 @@ export default function StrengthView({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal modal-wide" onClick={e => e.stopPropagation()}>
+    <div className="modal-overlay strength-overlay" onClick={onClose}>
+      <div className="modal modal-wide strength-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h3>🏋️ Силовые</h3>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
-        <div className="strength-chips">
-          {EXERCISE_CATEGORIES.map(cat => (
-            <button
-              key={cat.id}
-              className={`quick-btn${cat.id === category.id ? ' active' : ''}`}
-              onClick={() => selectCategory(cat.id)}
-            >
-              {cat.title}
-            </button>
-          ))}
-        </div>
+        <div className="strength-modal-body">
+          <div className="strength-chips">
+            {EXERCISE_CATEGORIES.map(cat => (
+              <button
+                key={cat.id}
+                className={`quick-btn${cat.id === category.id ? ' active' : ''}`}
+                onClick={() => selectCategory(cat.id)}
+              >
+                {cat.title}
+              </button>
+            ))}
+          </div>
 
-        <div className="strength-chips">
-          {category.exercises.map(ex => (
-            <button
-              key={ex.id}
-              className={`quick-btn${ex.id === exercise.id ? ' active' : ''}`}
-              onClick={() => setExerciseId(ex.id)}
-            >
-              {ex.name}
-            </button>
-          ))}
-        </div>
+          <div className="strength-chips">
+            {category.exercises.map(ex => (
+              <button
+                key={ex.id}
+                className={`quick-btn${ex.id === exercise.id ? ' active' : ''}`}
+                onClick={() => setExerciseId(ex.id)}
+              >
+                {ex.name}
+              </button>
+            ))}
+          </div>
 
-        <div className="strength-chart">
-          {points.length > 0 ? (
-            <WeightChart points={points} emptyText="Пока нет записей по этому упражнению." />
-          ) : (
-            <p className="chart-empty">Пока нет записей по этому упражнению.</p>
+          <div className="strength-chart">
+            {points.length > 0 ? (
+              <WeightChart
+                points={points}
+                kgStep={5}
+                emptyText="Пока нет записей по этому упражнению."
+              />
+            ) : (
+              <p className="chart-empty">Пока нет записей по этому упражнению.</p>
+            )}
+          </div>
+
+          {points.length > 0 && (
+            <div className="strength-entries">
+              {points.map(({ date }) => {
+                const day = allStrength[date];
+                const roma = day.roma[exercise.id];
+                const zhenya = day.zhenya[exercise.id];
+                return (
+                  <div className="strength-entry-row" key={date}>
+                    <span className="strength-entry-date">{formatDateShort(date)}</span>
+                    <span>Рома: {roma ? `${roma.weight} кг · ${roma.sets}×${roma.reps}` : '—'}</span>
+                    <span>Женя: {zhenya ? `${zhenya.weight} кг · ${zhenya.sets}×${zhenya.reps}` : '—'}</span>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
-
-        {points.length > 0 && (
-          <div className="strength-entries">
-            {points.map(({ date }) => {
-              const day = allStrength[date];
-              const roma = day.roma[exercise.id];
-              const zhenya = day.zhenya[exercise.id];
-              return (
-                <div className="strength-entry-row" key={date}>
-                  <span className="strength-entry-date">{formatDateShort(date)}</span>
-                  <span>Рома: {roma ? `${roma.weight} кг · ${roma.sets}×${roma.reps}` : '—'}</span>
-                  <span>Женя: {zhenya ? `${zhenya.weight} кг · ${zhenya.sets}×${zhenya.reps}` : '—'}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     </div>
   );
