@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import WeightChart from './WeightChart';
-import { EXERCISE_CATEGORIES, getExerciseById, calcE1RM } from './exercises';
-import { getAllStrength } from './yjs';
+import { EXERCISE_CATEGORIES, getExerciseById, calcE1RM, formatStrengthEntry } from './exercises';
+import { getAllStrength, getBodyWeightForDate } from './yjs';
 
 const MONTHS_RU_GEN = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -28,10 +28,12 @@ export default function StrengthView({ onClose }: { onClose: () => void }) {
       const day = allStrength[date];
       const romaEntry = day.roma[exercise.id];
       const zhenyaEntry = day.zhenya[exercise.id];
+      const bwRoma = exercise.bodyweight ? getBodyWeightForDate(date, 'roma') : null;
+      const bwZhenya = exercise.bodyweight ? getBodyWeightForDate(date, 'zhenya') : null;
       return {
         date,
-        roma: romaEntry ? calcE1RM(exercise, romaEntry) : null,
-        zhenya: zhenyaEntry ? calcE1RM(exercise, zhenyaEntry) : null,
+        roma: romaEntry ? calcE1RM(exercise, romaEntry, bwRoma) : null,
+        zhenya: zhenyaEntry ? calcE1RM(exercise, zhenyaEntry, bwZhenya) : null,
       };
     })
     .filter(point => point.roma !== null || point.zhenya !== null);
@@ -96,8 +98,8 @@ export default function StrengthView({ onClose }: { onClose: () => void }) {
                 return (
                   <div className="strength-entry-row" key={date}>
                     <span className="strength-entry-date">{formatDateShort(date)}</span>
-                    <span>Рома: {roma ? `${roma.weight} кг · ${roma.sets}×${roma.reps}` : '—'}</span>
-                    <span>Женя: {zhenya ? `${zhenya.weight} кг · ${zhenya.sets}×${zhenya.reps}` : '—'}</span>
+                    <span>Рома: {roma ? formatStrengthEntry(exercise, roma) : '—'}</span>
+                    <span>Женя: {zhenya ? formatStrengthEntry(exercise, zhenya) : '—'}</span>
                   </div>
                 );
               })}

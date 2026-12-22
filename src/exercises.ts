@@ -2,6 +2,7 @@ export interface Exercise {
   id: string;
   name: string;
   multiplier: number;
+  bodyweight?: 'only' | 'plus';
 }
 
 export interface ExerciseCategory {
@@ -43,6 +44,43 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
       { id: 't-bar-row', name: 'Тяга Т штанги', multiplier: 1 },
     ],
   },
+  {
+    id: 'presses',
+    title: 'Жимы',
+    exercises: [
+      { id: 'db-bench-incline', name: 'Жим гантелей на скамье 45°', multiplier: 2 },
+      { id: 'bb-bench-incline', name: 'Жим штанги на скамье 45°', multiplier: 1 },
+      { id: 'military-press', name: 'Армейский жим стоя', multiplier: 1 },
+      { id: 'military-press-db', name: 'Армейский жим гантелей сидя', multiplier: 2 },
+      { id: 'pec-deck', name: 'Бабочка', multiplier: 1 },
+    ],
+  },
+  {
+    id: 'calisthenics',
+    title: 'Калистеника',
+    exercises: [
+      { id: 'pullups', name: 'Подтягивания', multiplier: 1, bodyweight: 'only' },
+      { id: 'dips', name: 'Брусья', multiplier: 1, bodyweight: 'only' },
+      { id: 'pushups', name: 'Отжимания', multiplier: 1, bodyweight: 'only' },
+    ],
+  },
+  {
+    id: 'calisthenics-weighted',
+    title: 'Калистеника с доп. весом',
+    exercises: [
+      { id: 'pullups-weighted', name: 'Подтягивания', multiplier: 1, bodyweight: 'plus' },
+      { id: 'dips-weighted', name: 'Брусья', multiplier: 1, bodyweight: 'plus' },
+    ],
+  },
+  {
+    id: 'legs',
+    title: 'Ноги',
+    exercises: [
+      { id: 'leg-press', name: 'Жим платформы 45°', multiplier: 1 },
+      { id: 'lunges', name: 'Выпады', multiplier: 2 },
+      { id: 'calves-smith', name: 'Икры в смите', multiplier: 1 },
+    ],
+  },
 ];
 
 export function getExerciseById(id: string): Exercise | null {
@@ -60,12 +98,29 @@ export function parseNumber(value: string): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-export function calcE1RM(exercise: Exercise, entry: { weight: string; reps: string }): number | null {
-  const weight = parseNumber(entry.weight);
+export function calcE1RM(
+  exercise: Exercise,
+  entry: { weight: string; reps: string },
+  bodyweight?: number | null,
+): number | null {
   const reps = parseNumber(entry.reps);
-  if (weight === null || reps === null || reps < 1) return null;
+  if (reps === null || reps < 1) return null;
 
-  const effective = weight * exercise.multiplier;
+  let effective: number | null = null;
+
+  if (exercise.bodyweight === 'only') {
+    if (bodyweight === undefined || bodyweight === null) return null;
+    effective = bodyweight;
+  } else if (exercise.bodyweight === 'plus') {
+    if (bodyweight === undefined || bodyweight === null) return null;
+    const added = parseNumber(entry.weight) ?? 0;
+    effective = bodyweight + added;
+  } else {
+    const weight = parseNumber(entry.weight);
+    if (weight === null) return null;
+    effective = weight * exercise.multiplier;
+  }
+
   return reps <= 1 ? effective : effective * (1 + reps / 30);
 }
 
@@ -75,4 +130,14 @@ export function isValidWeight(value: string): boolean {
 
 export function isValidCount(value: string): boolean {
   return /^\d+$/.test((value || '').trim());
+}
+
+export function formatStrengthEntry(
+  exercise: Exercise,
+  entry: { weight: string; sets: string; reps: string },
+): string {
+  const setsReps = `${entry.sets}×${entry.reps}`;
+  if (exercise.bodyweight === 'only') return setsReps;
+  if (exercise.bodyweight === 'plus') return `+${entry.weight || '0'} кг · ${setsReps}`;
+  return `${entry.weight} кг · ${setsReps}`;
 }

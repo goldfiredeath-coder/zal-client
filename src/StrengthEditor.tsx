@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EXERCISE_CATEGORIES, getExerciseById, calcE1RM, isValidWeight, isValidCount } from './exercises';
-import { getStrengthData, saveStrengthEntry, deleteStrengthEntry } from './yjs';
+import { getStrengthData, saveStrengthEntry, deleteStrengthEntry, getBodyWeightForDate } from './yjs';
 
 const MONTHS_RU_GEN = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -42,8 +42,9 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
     if (found) setExerciseId(found.exercises[0].id);
   };
 
-  const valid = isValidWeight(weight) && isValidCount(sets) && isValidCount(reps);
-  const preview = calcE1RM(exercise, { weight, reps });
+  const valid = (exercise.bodyweight === 'only' || isValidWeight(weight)) && isValidCount(sets) && isValidCount(reps);
+  const bodyweight = exercise.bodyweight ? getBodyWeightForDate(date, person) : null;
+  const preview = calcE1RM(exercise, { weight, reps }, bodyweight);
 
   const save = () => {
     if (!valid) return;
@@ -112,17 +113,21 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
           </div>
 
           <div className="strength-fields">
-            <div className="strength-field">
-              <label className="modal-label">Вес, кг</label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={weight}
-                onChange={e => setWeight(e.target.value)}
-                placeholder="140"
-                className="modal-input"
-              />
-            </div>
+            {exercise.bodyweight !== 'only' && (
+              <div className="strength-field">
+                <label className="modal-label">
+                  {exercise.bodyweight === 'plus' ? 'Доп. вес, кг' : 'Вес, кг'}
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={weight}
+                  onChange={e => setWeight(e.target.value)}
+                  placeholder="140"
+                  className="modal-input"
+                />
+              </div>
+            )}
             <div className="strength-field">
               <label className="modal-label">Подходы</label>
               <input
@@ -146,6 +151,12 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
               />
             </div>
           </div>
+
+          {exercise.bodyweight === 'only' && (
+            <p className="strength-e1rm">
+              Вес тела: {bodyweight !== null ? `${bodyweight} кг (из истории)` : 'не указан в истории за этот день'}
+            </p>
+          )}
 
           {preview !== null && (
             <p className="strength-e1rm">≈ {preview.toFixed(1)} кг 1ПМ</p>

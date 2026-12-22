@@ -329,6 +329,29 @@ export interface StrengthDayData {
   zhenya: StrengthPersonData;
 }
 
+export function getBodyWeightForDate(date: string, person: 'roma' | 'zhenya'): number | null {
+  if (!yDoc) return null;
+
+  const days = yDoc.getMap<any>('days');
+  const field = person === 'roma' ? 'weightRoma' : 'weightZhenya';
+  const keys = Array.from(days.keys() as Iterable<string>)
+    .filter((key) => key <= date)
+    .sort()
+    .reverse();
+
+  for (const key of keys) {
+    const entry = days.get(key);
+    if (!entry) continue;
+    const day = readDay(entry);
+    const match = (day[field] || '').replace(',', '.').match(/\d+(?:\.\d+)?/);
+    if (match) {
+      const num = Number(match[0]);
+      if (Number.isFinite(num)) return num;
+    }
+  }
+  return null;
+}
+
 function readStrengthEntry(raw: any): StrengthEntry | null {
   if (!raw) return null;
   const get = (key: string): any => (raw instanceof Y.Map ? raw.get(key) : raw[key]);
