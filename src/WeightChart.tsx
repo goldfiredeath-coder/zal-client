@@ -17,7 +17,7 @@ function shortDate(date: string): string {
   return `${d}.${m}`;
 }
 
-export default function WeightChart({ points }: { points: WeightPoint[] }) {
+export default function WeightChart({ points, emptyText }: { points: WeightPoint[]; emptyText?: string }) {
   const values = points
     .flatMap(p => [p.roma, p.zhenya])
     .filter((v): v is number => v !== null);
@@ -26,7 +26,7 @@ export default function WeightChart({ points }: { points: WeightPoint[] }) {
     return (
       <div className="weight-chart">
         <p className="chart-empty">
-          Нет данных о весе. Впиши вес в «Истории тренировки» за сегодня — и точка появится тут.
+          {emptyText ?? 'Нет данных о весе. Впиши вес в «Истории тренировки» за сегодня — и точка появится тут.'}
         </p>
       </div>
     );

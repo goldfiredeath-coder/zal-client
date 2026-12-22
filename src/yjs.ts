@@ -314,6 +314,105 @@ export function clearDayData(date: string) {
   yDoc.getMap<any>('days').delete(date);
 }
 
+export interface StrengthEntry {
+  weight: string;
+  sets: string;
+  reps: string;
+}
+
+export interface StrengthPersonData {
+  [exerciseId: string]: StrengthEntry;
+}
+
+export interface StrengthDayData {
+  roma: StrengthPersonData;
+  zhenya: StrengthPersonData;
+}
+
+function readStrengthEntry(raw: any): StrengthEntry | null {
+  if (!raw) return null;
+  const get = (key: string): any => (raw instanceof Y.Map ? raw.get(key) : raw[key]);
+  const entry = {
+    weight: get('weight') || '',
+    sets: get('sets') || '',
+    reps: get('reps') || '',
+  };
+  if (!entry.weight && !entry.sets && !entry.reps) return null;
+  return entry;
+}
+
+function readStrengthPerson(raw: any): StrengthPersonData {
+  const result: StrengthPersonData = {};
+  if (!(raw instanceof Y.Map)) return result;
+
+  raw.forEach((value: any, key: string) => {
+    const entry = readStrengthEntry(value);
+    if (entry) result[key] = entry;
+  });
+  return result;
+}
+
+export function getStrengthData(date: string): StrengthDayData {
+  const empty: StrengthDayData = { roma: {}, zhenya: {} };
+  if (!yDoc) return empty;
+
+  const dateMap = yDoc.getMap<any>('strength').get(date);
+  if (!(dateMap instanceof Y.Map)) return empty;
+
+  return {
+    roma: readStrengthPerson(dateMap.get('roma')),
+    zhenya: readStrengthPerson(dateMap.get('zhenya')),
+  };
+}
+
+export function getAllStrength(): Record<string, StrengthDayData> {
+  const result: Record<string, StrengthDayData> = {};
+  if (!yDoc) return result;
+
+  yDoc.getMap<any>('strength').forEach((_value: any, date: string) => {
+    result[date] = getStrengthData(date);
+  });
+  return result;
+}
+
+function ensureNestedMap(parent: Y.Map<any>, key: string): Y.Map<any> {
+  const existing = parent.get(key);
+  if (existing instanceof Y.Map) return existing;
+  const created = new Y.Map<any>();
+  parent.set(key, created);
+  return created;
+}
+
+export function saveStrengthEntry(
+  date: string,
+  person: 'roma' | 'zhenya',
+  exerciseId: string,
+  entry: StrengthEntry,
+) {
+  if (!yDoc) return;
+
+  const root = yDoc.getMap<any>('strength');
+  const dateMap = ensureNestedMap(root, date);
+  const personMap = ensureNestedMap(dateMap, person);
+  const exerciseMap = ensureNestedMap(personMap, exerciseId);
+
+  exerciseMap.set('weight', entry.weight);
+  exerciseMap.set('sets', entry.sets);
+  exerciseMap.set('reps', entry.reps);
+}
+
+export function deleteStrengthEntry(date: string, person: 'roma' | 'zhenya', exerciseId: string) {
+  if (!yDoc) return;
+
+  const dateMap = yDoc.getMap<any>('strength').get(date);
+  if (!(dateMap instanceof Y.Map)) return;
+
+  const personMap = dateMap.get(person);
+  if (!(personMap instanceof Y.Map)) return;
+
+  personMap.delete(exerciseId);
+}
+
 export function disconnect() {
   yPersistence?.destroy();
   yProvider?.destroy();

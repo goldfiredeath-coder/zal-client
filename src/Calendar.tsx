@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates } from './yjs';
 import type { DayData } from './yjs';
 import WeightChart from './WeightChart';
+import StrengthView from './StrengthView';
+import StrengthEditor from './StrengthEditor';
 
 interface CalendarProps {
   roomId: string;
@@ -113,6 +115,8 @@ export default function Calendar({ roomId }: CalendarProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
+  const [strengthViewOpen, setStrengthViewOpen] = useState(false);
+  const [strengthEditorOpen, setStrengthEditorOpen] = useState(false);
   const [modalDate, setModalDate] = useState<string>('');
   const [form, setForm] = useState<DayData>({ time: '16:00', place: '', workout: [], bet: '', betText: '', milk: '', milkBuyer: '', historyRoma: '', historyZhenya: '', weightRoma: '', weightZhenya: '' });
   const [notice, setNotice] = useState<string>('');
@@ -367,6 +371,10 @@ export default function Calendar({ roomId }: CalendarProps) {
         </div>
       )}
 
+      <button className="chart-btn" onClick={() => setStrengthViewOpen(true)}>
+        🏋️ Силовые
+      </button>
+
       <button className="chart-btn" onClick={() => setChartOpen(true)}>
         📈 График веса
       </button>
@@ -382,6 +390,8 @@ export default function Calendar({ roomId }: CalendarProps) {
           </div>
         </div>
       )}
+
+      {strengthViewOpen && <StrengthView onClose={() => setStrengthViewOpen(false)} />}
 
       {notice && (
         <div className="modal-overlay" onClick={() => setNotice('')}>
@@ -587,6 +597,12 @@ export default function Calendar({ roomId }: CalendarProps) {
             )}
 
             {!historyReadOnly && (
+              <button className="history-btn" onClick={() => setStrengthEditorOpen(true)}>
+                🏋️ Силовые
+              </button>
+            )}
+
+            {!historyReadOnly && (
               <button className="history-btn" onClick={() => setHistoryOpen(true)}>
                 📓 История тренировки
               </button>
@@ -598,6 +614,10 @@ export default function Calendar({ roomId }: CalendarProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {strengthEditorOpen && (
+        <StrengthEditor date={modalDate} onClose={() => setStrengthEditorOpen(false)} />
       )}
 
       {historyOpen && (

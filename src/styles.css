@@ -509,6 +509,83 @@ body {
   color: var(--accent);
 }
 
+.chart-btn + .chart-btn {
+  margin-top: 0.75rem;
+}
+
+.strength-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.quick-btn.done {
+  border-color: var(--green);
+}
+
+.strength-person {
+  margin-bottom: 0.75rem;
+}
+
+.strength-fields {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.strength-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.strength-field .modal-input {
+  width: 100%;
+  text-align: center;
+}
+
+.strength-e1rm {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.strength-status {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--green);
+  text-align: center;
+}
+
+.strength-chart {
+  margin-top: 0.25rem;
+}
+
+.strength-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.strength-entry-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text);
+  padding: 0.45rem 0.6rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.strength-entry-date {
+  color: var(--text-muted);
+}
+
 .weight-chart {
   margin-top: 1rem;
   padding: 1rem;
