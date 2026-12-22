@@ -20,6 +20,7 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
   const [weight, setWeight] = useState('');
   const [sets, setSets] = useState('');
   const [reps, setReps] = useState('');
+  const [duration, setDuration] = useState('');
   const [status, setStatus] = useState('');
 
   const category = EXERCISE_CATEGORIES.find(cat => cat.id === categoryId) || EXERCISE_CATEGORIES[0];
@@ -33,6 +34,7 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
     setWeight(entry ? entry.weight : '');
     setSets(entry ? entry.sets : '');
     setReps(entry ? entry.reps : '');
+    setDuration(entry ? entry.time || '' : '');
     setStatus('');
   }, [date, person, exerciseId]);
 
@@ -42,16 +44,19 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
     if (found) setExerciseId(found.exercises[0].id);
   };
 
-  const valid = (exercise.bodyweight === 'only' || isValidWeight(weight)) && isValidCount(sets) && isValidCount(reps);
+  const valid = exercise.timed
+    ? isValidCount(duration) && Number(duration) > 0
+    : (exercise.bodyweight === 'only' || isValidWeight(weight)) && isValidCount(sets) && isValidCount(reps);
   const bodyweight = exercise.bodyweight ? getBodyWeightForDate(date, person) : null;
-  const preview = calcE1RM(exercise, { weight, reps }, bodyweight);
+  const preview = calcE1RM(exercise, { weight, reps, time: duration }, bodyweight);
 
   const save = () => {
     if (!valid) return;
     saveStrengthEntry(date, person, exercise.id, {
-      weight: weight.trim(),
-      sets: sets.trim(),
-      reps: reps.trim(),
+      weight: exercise.timed ? '' : weight.trim(),
+      sets: exercise.timed ? '' : sets.trim(),
+      reps: exercise.timed ? '' : reps.trim(),
+      time: exercise.timed ? duration.trim() : '',
     });
     setStatus('Сохранено');
   };
@@ -61,6 +66,7 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
     setWeight('');
     setSets('');
     setReps('');
+    setDuration('');
     setStatus('Удалено');
   };
 
@@ -112,45 +118,61 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
             ))}
           </div>
 
-          <div className="strength-fields">
-            {exercise.bodyweight !== 'only' && (
+          {exercise.timed ? (
+            <div className="strength-fields">
               <div className="strength-field">
-                <label className="modal-label">
-                  {exercise.bodyweight === 'plus' ? 'Доп. вес, кг' : 'Вес, кг'}
-                </label>
+                <label className="modal-label">Время, сек</label>
                 <input
                   type="text"
-                  inputMode="decimal"
-                  value={weight}
-                  onChange={e => setWeight(e.target.value)}
-                  placeholder="140"
+                  inputMode="numeric"
+                  value={duration}
+                  onChange={e => setDuration(e.target.value)}
+                  placeholder="60"
                   className="modal-input"
                 />
               </div>
-            )}
-            <div className="strength-field">
-              <label className="modal-label">Подходы</label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={sets}
-                onChange={e => setSets(e.target.value)}
-                placeholder="3"
-                className="modal-input"
-              />
             </div>
-            <div className="strength-field">
-              <label className="modal-label">Повторы</label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={reps}
-                onChange={e => setReps(e.target.value)}
-                placeholder="3"
-                className="modal-input"
-              />
+          ) : (
+            <div className="strength-fields">
+              {exercise.bodyweight !== 'only' && (
+                <div className="strength-field">
+                  <label className="modal-label">
+                    {exercise.bodyweight === 'plus' ? 'Доп. вес, кг' : 'Вес, кг'}
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={weight}
+                    onChange={e => setWeight(e.target.value)}
+                    placeholder="140"
+                    className="modal-input"
+                  />
+                </div>
+              )}
+              <div className="strength-field">
+                <label className="modal-label">Подходы</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={sets}
+                  onChange={e => setSets(e.target.value)}
+                  placeholder="3"
+                  className="modal-input"
+                />
+              </div>
+              <div className="strength-field">
+                <label className="modal-label">Повторы</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={reps}
+                  onChange={e => setReps(e.target.value)}
+                  placeholder="3"
+                  className="modal-input"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {exercise.bodyweight === 'only' && (
             <p className="strength-e1rm">
@@ -159,7 +181,9 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
           )}
 
           {preview !== null && (
-            <p className="strength-e1rm">≈ {preview.toFixed(1)} кг 1ПМ</p>
+            <p className="strength-e1rm">
+              {exercise.timed ? `${preview} сек` : `≈ ${preview.toFixed(1)} кг 1ПМ`}
+            </p>
           )}
           {status && <p className="strength-status">{status}</p>}
         </div>

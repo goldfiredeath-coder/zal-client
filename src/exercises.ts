@@ -3,6 +3,7 @@ export interface Exercise {
   name: string;
   multiplier: number;
   bodyweight?: 'only' | 'plus';
+  timed?: boolean;
 }
 
 export interface ExerciseCategory {
@@ -79,6 +80,8 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
       { id: 'dips', name: 'Брусья', multiplier: 1, bodyweight: 'only' },
       { id: 'pushups', name: 'Отжимания', multiplier: 1, bodyweight: 'only' },
       { id: 'hanging-leg-raises', name: 'Поднос ног к перекладине', multiplier: 1, bodyweight: 'only' },
+      { id: 'plank', name: 'Планка', multiplier: 1, timed: true },
+      { id: 'chair', name: 'Стульчик', multiplier: 1, timed: true },
     ],
   },
   {
@@ -117,9 +120,14 @@ export function parseNumber(value: string): number | null {
 
 export function calcE1RM(
   exercise: Exercise,
-  entry: { weight: string; reps: string },
+  entry: { weight: string; reps: string; time?: string },
   bodyweight?: number | null,
 ): number | null {
+  if (exercise.timed) {
+    const time = parseNumber(entry.time || '');
+    return time !== null && time > 0 ? time : null;
+  }
+
   const reps = parseNumber(entry.reps);
   if (reps === null || reps < 1) return null;
 
@@ -151,8 +159,9 @@ export function isValidCount(value: string): boolean {
 
 export function formatStrengthEntry(
   exercise: Exercise,
-  entry: { weight: string; sets: string; reps: string },
+  entry: { weight: string; sets: string; reps: string; time?: string },
 ): string {
+  if (exercise.timed) return `${entry.time || '0'} сек`;
   const setsReps = `${entry.sets}×${entry.reps}`;
   if (exercise.bodyweight === 'only') return setsReps;
   if (exercise.bodyweight === 'plus') return `+${entry.weight || '0'} кг · ${setsReps}`;

@@ -318,6 +318,7 @@ export interface StrengthEntry {
   weight: string;
   sets: string;
   reps: string;
+  time?: string;
 }
 
 export interface StrengthPersonData {
@@ -359,8 +360,9 @@ function readStrengthEntry(raw: any): StrengthEntry | null {
     weight: get('weight') || '',
     sets: get('sets') || '',
     reps: get('reps') || '',
+    time: get('time') || '',
   };
-  if (!entry.weight && !entry.sets && !entry.reps) return null;
+  if (!entry.weight && !entry.sets && !entry.reps && !entry.time) return null;
   return entry;
 }
 
@@ -422,6 +424,7 @@ export function saveStrengthEntry(
   exerciseMap.set('weight', entry.weight);
   exerciseMap.set('sets', entry.sets);
   exerciseMap.set('reps', entry.reps);
+  exerciseMap.set('time', entry.time || '');
 }
 
 export function deleteStrengthEntry(date: string, person: 'roma' | 'zhenya', exerciseId: string) {
