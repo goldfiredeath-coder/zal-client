@@ -4,11 +4,13 @@ export interface WeightPoint {
   zhenya: number | null;
 }
 
-const VIEW_H = 220;
-const PAD_X = 38;
-const PAD_TOP = 22;
+const VIEW_H = 240;
+const PAD_X = 40;
+const PAD_TOP = 18;
 const PAD_BOTTOM = 34;
-const STEP = 56;
+const STEP = 36;
+const PLOT_TOP = PAD_TOP;
+const PLOT_BOTTOM = VIEW_H - PAD_BOTTOM;
 
 function shortDate(date: string): string {
   const [, m, d] = date.split('-');
@@ -30,29 +32,32 @@ export default function WeightChart({ points }: { points: WeightPoint[] }) {
     );
   }
 
-  const width = Math.max(360, PAD_X * 2 + Math.max(points.length - 1, 0) * STEP);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
+  const width = Math.max(320, PAD_X * 2 + Math.max(points.length - 1, 0) * STEP);
+  const minKg = Math.floor(Math.min(...values));
+  const maxKg = Math.max(Math.ceil(Math.max(...values)), minKg + 1);
+  const spanKg = maxKg - minKg;
+  const plotHeight = PLOT_BOTTOM - PLOT_TOP;
 
   const x = (i: number) =>
     points.length === 1 ? width / 2 : PAD_X + i * STEP;
   const y = (v: number) =>
-    VIEW_H - PAD_BOTTOM - ((v - min) / span) * (VIEW_H - PAD_TOP - PAD_BOTTOM);
+    PLOT_BOTTOM - ((v - minKg) / spanKg) * plotHeight;
+
+  const kgTicks: number[] = [];
+  for (let kg = minKg; kg <= maxKg; kg++) {
+    kgTicks.push(kg);
+  }
+  const labelStep = plotHeight / spanKg >= 12 ? 1 : 2;
 
   const linePath = (key: 'roma' | 'zhenya') => {
-    let d = '';
-    let open = false;
+    const pts: { x: number; y: number }[] = [];
     points.forEach((p, i) => {
       const v = p[key];
-      if (v === null) {
-        open = false;
-        return;
-      }
-      d += `${open ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)} `;
-      open = true;
+      if (v !== null) pts.push({ x: x(i), y: y(v) });
     });
-    return d.trim();
+    return pts
+      .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
+      .join(' ');
   };
 
   const dots = (key: 'roma' | 'zhenya') =>
@@ -74,10 +79,23 @@ export default function WeightChart({ points }: { points: WeightPoint[] }) {
     <div className="weight-chart">
       <div className="chart-scroll">
         <svg width={width} height={VIEW_H} className="chart-svg">
-          <line x1={PAD_X} y1={y(min)} x2={width - PAD_X} y2={y(min)} className="chart-grid" />
-          <line x1={PAD_X} y1={y(max)} x2={width - PAD_X} y2={y(max)} className="chart-grid" />
-          <text x={2} y={y(max) + 4} className="chart-axis">{max}</text>
-          <text x={2} y={y(min) + 4} className="chart-axis">{min}</text>
+          {kgTicks.map(kg => (
+            <line
+              key={`grid-${kg}`}
+              x1={PAD_X}
+              y1={y(kg)}
+              x2={width - PAD_X}
+              y2={y(kg)}
+              className="chart-grid"
+            />
+          ))}
+          {kgTicks.map((kg, i) => (
+            (i % labelStep === 0 || kg === maxKg) ? (
+              <text key={`label-${kg}`} x={4} y={y(kg) + 3} className="chart-axis">
+                {kg}
+              </text>
+            ) : null
+          ))}
 
           <path d={linePath('roma')} className="chart-line chart-line-roma" />
           <path d={linePath('zhenya')} className="chart-line chart-line-zhenya" />
