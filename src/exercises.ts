@@ -35,6 +35,22 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
     ],
   },
   {
+    id: 'shoulders',
+    title: 'Плечи',
+    exercises: [
+      { id: 'lateral-raises', name: 'Махи в стороны', multiplier: 2 },
+      { id: 'upright-row', name: 'Тяга штанги, гири к подбородку', multiplier: 1 },
+    ],
+  },
+  {
+    id: 'kettlebells',
+    title: 'Гири',
+    exercises: [
+      { id: 'kettlebell-jerk', name: 'Толчок гири', multiplier: 1 },
+      { id: 'kettlebell-clean', name: 'Подъем гири на попа', multiplier: 1 },
+    ],
+  },
+  {
     id: 'pulls',
     title: 'Тяги',
     exercises: [
@@ -62,6 +78,7 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
       { id: 'pullups', name: 'Подтягивания', multiplier: 1, bodyweight: 'only' },
       { id: 'dips', name: 'Брусья', multiplier: 1, bodyweight: 'only' },
       { id: 'pushups', name: 'Отжимания', multiplier: 1, bodyweight: 'only' },
+      { id: 'hanging-leg-raises', name: 'Поднос ног к перекладине', multiplier: 1, bodyweight: 'only' },
     ],
   },
   {
