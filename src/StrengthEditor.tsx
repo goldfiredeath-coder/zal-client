@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { EXERCISE_CATEGORIES, getExerciseById, calcE1RM, isValidWeight, isValidCount } from './exercises';
+import { EXERCISE_CATEGORIES, getExerciseById, calcE1RM, isValidWeight, isValidCount, isValidTime, formatTime } from './exercises';
 import { getStrengthData, saveStrengthEntry, deleteStrengthEntry, getBodyWeightForDate } from './yjs';
 
 const MONTHS_RU_GEN = [
@@ -45,7 +45,7 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
   };
 
   const valid = exercise.timed
-    ? isValidCount(duration) && Number(duration) > 0
+    ? isValidTime(duration)
     : (exercise.bodyweight === 'only' || isValidWeight(weight)) && isValidCount(sets) && isValidCount(reps);
   const bodyweight = exercise.bodyweight ? getBodyWeightForDate(date, person) : null;
   const preview = calcE1RM(exercise, { weight, reps, time: duration }, bodyweight);
@@ -127,7 +127,7 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
                   inputMode="numeric"
                   value={duration}
                   onChange={e => setDuration(e.target.value)}
-                  placeholder="60"
+                  placeholder="1:30 или 60"
                   className="modal-input"
                 />
               </div>
@@ -182,7 +182,7 @@ export default function StrengthEditor({ date, onClose }: { date: string; onClos
 
           {preview !== null && (
             <p className="strength-e1rm">
-              {exercise.timed ? `${preview} сек` : `≈ ${preview.toFixed(1)} кг 1ПМ`}
+              {exercise.timed ? formatTime(duration) : `≈ ${preview.toFixed(1)} кг 1ПМ`}
             </p>
           )}
           {status && <p className="strength-status">{status}</p>}

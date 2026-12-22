@@ -118,13 +118,48 @@ export function parseNumber(value: string): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
+export function parseTimeToSeconds(value: string): number | null {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return null;
+
+  if (trimmed.includes(':')) {
+    const parts = trimmed.split(':');
+    if (parts.length !== 2) return null;
+    const [mStr, sStr] = parts;
+    if (!/^\d+$/.test(mStr) || !/^\d{1,2}$/.test(sStr)) return null;
+    const minutes = Number(mStr);
+    const seconds = Number(sStr);
+    if (seconds >= 60) return null;
+    return minutes * 60 + seconds;
+  }
+
+  if (!/^\d+$/.test(trimmed)) return null;
+  return Number(trimmed);
+}
+
+export function isValidTime(value: string): boolean {
+  const seconds = parseTimeToSeconds(value);
+  return seconds !== null && seconds > 0;
+}
+
+export function formatTime(value: string): string {
+  const seconds = parseTimeToSeconds(value);
+  if (seconds === null) return `${value} сек`;
+  if (seconds >= 60 || (value || '').includes(':')) {
+    const minutes = Math.floor(seconds / 60);
+    const rest = seconds % 60;
+    return `${minutes}:${String(rest).padStart(2, '0')}`;
+  }
+  return `${seconds} сек`;
+}
+
 export function calcE1RM(
   exercise: Exercise,
   entry: { weight: string; reps: string; time?: string },
   bodyweight?: number | null,
 ): number | null {
   if (exercise.timed) {
-    const time = parseNumber(entry.time || '');
+    const time = parseTimeToSeconds(entry.time || '');
     return time !== null && time > 0 ? time : null;
   }
 
@@ -161,7 +196,7 @@ export function formatStrengthEntry(
   exercise: Exercise,
   entry: { weight: string; sets: string; reps: string; time?: string },
 ): string {
-  if (exercise.timed) return `${entry.time || '0'} сек`;
+  if (exercise.timed) return formatTime(entry.time || '');
   const setsReps = `${entry.sets}×${entry.reps}`;
   if (exercise.bodyweight === 'only') return setsReps;
   if (exercise.bodyweight === 'plus') return `+${entry.weight || '0'} кг · ${setsReps}`;
