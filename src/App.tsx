@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { connect, disconnect, getUserName, setUserName, clearUserName } from './yjs';
+import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState } from './yjs';
 import Calendar from './Calendar';
 
 function getRoomId(): string {
@@ -13,11 +13,20 @@ export default function App() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
+  const [synced, setSynced] = useState(false);
 
   useEffect(() => {
     if (!name) return;
     connect(roomId);
-    return () => disconnect();
+
+    const updateSyncState = () => setSynced(getSyncState());
+    updateSyncState();
+    window.addEventListener('yjs-status', updateSyncState);
+
+    return () => {
+      window.removeEventListener('yjs-status', updateSyncState);
+      disconnect();
+    };
   }, [roomId, name]);
 
   const login = useCallback(async () => {
@@ -103,9 +112,17 @@ export default function App() {
       <h1 className="title">Когда в зал?</h1>
       <p className="subtitle">Выбери дату тренировки с шизом</p>
 
-      <button className="user-chip" onClick={logout}>
-        👤 {name}
-      </button>
+      <div className="user-row">
+        <button className="user-chip" onClick={logout}>
+          👤 {name}
+        </button>
+        <span
+          className={`sync-indicator${synced ? ' online' : ''}`}
+          title={synced ? 'Синхронизировано' : 'Нет связи с сервером'}
+        >
+          {synced ? 'синхронизировано' : 'переподключение…'}
+        </span>
+      </div>
 
       <Calendar roomId={roomId} />
     </div>

@@ -5,7 +5,12 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 let yDoc: Y.Doc | null = null;
 let yProvider: WebsocketProvider | null = null;
 let yPersistence: IndexeddbPersistence | null = null;
+let healHandlers: { online: () => void; visibility: () => void } | null = null;
 let localUserId = 0;
+
+export function getSyncState(): boolean {
+  return Boolean(yProvider && yProvider.wsconnected && yProvider.synced);
+}
 
 const USER_NAME_KEY = 'zal-user-name';
 
@@ -232,14 +237,39 @@ export function connect(roomId: string) {
 
   yProvider = new WebsocketProvider(getServerUrl(), 'sync', yDoc, {
     connect: true,
+    resyncInterval: 5000,
+  });
+
+  yProvider.on('status', () => {
+    window.dispatchEvent(new Event('yjs-status'));
   });
 
   yProvider.on('sync', (isSynced: boolean) => {
     if (isSynced) {
       applyRecovery();
     }
+    window.dispatchEvent(new Event('yjs-status'));
     window.dispatchEvent(new Event('yjs-change'));
   });
+
+  const healConnection = () => {
+    if (!yProvider) return;
+    if (!yProvider.wsconnected) {
+      yProvider.connect();
+    }
+  };
+
+  const onOnline = () => healConnection();
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') healConnection();
+  };
+
+  window.addEventListener('online', onOnline);
+  window.addEventListener('focus', onOnline);
+  document.addEventListener('visibilitychange', onVisibility);
+  healHandlers = { online: onOnline, visibility: onVisibility };
+
+  window.dispatchEvent(new Event('yjs-status'));
 
   localUserId = Math.floor(Math.random() * 10000);
   updateLocalAwareness();
@@ -440,6 +470,12 @@ export function deleteStrengthEntry(date: string, person: 'roma' | 'zhenya', exe
 }
 
 export function disconnect() {
+  if (healHandlers) {
+    window.removeEventListener('online', healHandlers.online);
+    window.removeEventListener('focus', healHandlers.online);
+    document.removeEventListener('visibilitychange', healHandlers.visibility);
+    healHandlers = null;
+  }
   yPersistence?.destroy();
   yProvider?.destroy();
   yDoc?.destroy();
