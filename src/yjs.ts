@@ -5,11 +5,27 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 let yDoc: Y.Doc | null = null;
 let yProvider: WebsocketProvider | null = null;
 let yPersistence: IndexeddbPersistence | null = null;
-let healHandlers: { online: () => void; visibility: () => void } | null = null;
+let healHandlers: { online: () => void; visibility: () => void; focus: () => void; interval: number } | null = null;
 let localUserId = 0;
+let lastForceSyncAt = 0;
 
 export function getSyncState(): boolean {
   return Boolean(yProvider && yProvider.wsconnected && yProvider.synced);
+}
+
+export function forceSync(): void {
+  if (!yProvider) return;
+  lastForceSyncAt = Date.now();
+  try {
+    yProvider.disconnect();
+  } catch {
+    // ignore
+  }
+  try {
+    yProvider.connect();
+  } catch {
+    // ignore
+  }
 }
 
 const USER_NAME_KEY = 'zal-user-name';
@@ -268,15 +284,32 @@ export function connect(roomId: string) {
       }
     };
 
-    const onOnline = () => healConnection();
+    const recoverConnection = () => {
+      if (!yProvider) return;
+      const now = Date.now();
+      if (now - lastForceSyncAt < 3000) return;
+      // Fresh handshake guarantees full bidirectional sync even if some
+      // local updates failed to send over a silently dead socket.
+      forceSync();
+    };
+
+    const onOnline = () => recoverConnection();
+    const onFocus = () => healConnection();
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') healConnection();
+      if (document.visibilityState === 'visible') recoverConnection();
     };
 
     window.addEventListener('online', onOnline);
-    window.addEventListener('focus', onOnline);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
-    healHandlers = { online: onOnline, visibility: onVisibility };
+
+    const checkInterval = window.setInterval(() => {
+      if (yProvider && !yProvider.wsconnected) {
+        yProvider.connect();
+      }
+    }, 10000);
+
+    healHandlers = { online: onOnline, visibility: onVisibility, focus: onFocus, interval: checkInterval };
 
     window.dispatchEvent(new Event('yjs-status'));
 
@@ -492,8 +525,9 @@ export function disconnect() {
   connectGeneration += 1;
   if (healHandlers) {
     window.removeEventListener('online', healHandlers.online);
-    window.removeEventListener('focus', healHandlers.online);
+    window.removeEventListener('focus', healHandlers.focus);
     document.removeEventListener('visibilitychange', healHandlers.visibility);
+    clearInterval(healHandlers.interval);
     healHandlers = null;
   }
   yPersistence?.destroy();

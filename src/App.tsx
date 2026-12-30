@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState } from './yjs';
+import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync } from './yjs';
 import Calendar from './Calendar';
 
 function getRoomId(): string {
@@ -116,12 +116,14 @@ export default function App() {
         <button className="user-chip" onClick={logout}>
           👤 {name}
         </button>
-        <span
+        <button
+          type="button"
           className={`sync-indicator${synced ? ' online' : ''}`}
-          title={synced ? 'Синхронизировано' : 'Нет связи с сервером'}
+          title={synced ? 'Синхронизировано (нажми, чтобы переподключиться)' : 'Нет связи с сервером (нажми, чтобы переподключиться)'}
+          onClick={forceSync}
         >
           {synced ? 'синхронизировано' : 'переподключение…'}
-        </span>
+        </button>
       </div>
 
       <Calendar roomId={roomId} />
