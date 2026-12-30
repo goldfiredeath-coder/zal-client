@@ -220,63 +220,82 @@ function getServerUrl(): string {
   return `${protocol}//${window.location.host}`;
 }
 
+let connectGeneration = 0;
+
 export function connect(roomId: string) {
   void roomId;
   if (yDoc) return;
 
-  yDoc = new Y.Doc();
+  const generation = ++connectGeneration;
+  const doc = new Y.Doc();
+  yDoc = doc;
 
-  yDoc.on('update', () => {
+  doc.on('update', () => {
     window.dispatchEvent(new Event('yjs-change'));
   });
 
-  yPersistence = new IndexeddbPersistence('zal-db', yDoc);
-  yPersistence.on('synced', () => {
+  const persistence = new IndexeddbPersistence('zal-db', doc);
+  yPersistence = persistence;
+  persistence.on('synced', () => {
     window.dispatchEvent(new Event('yjs-change'));
   });
 
-  yProvider = new WebsocketProvider(getServerUrl(), 'sync', yDoc, {
-    connect: true,
-    resyncInterval: 5000,
-  });
+  const startProvider = () => {
+    if (generation !== connectGeneration || yDoc !== doc) return;
 
-  yProvider.on('status', () => {
+    const provider = new WebsocketProvider(getServerUrl(), 'sync', doc, {
+      connect: true,
+      resyncInterval: 5000,
+    });
+    yProvider = provider;
+
+    provider.on('status', () => {
+      window.dispatchEvent(new Event('yjs-status'));
+    });
+
+    provider.on('sync', (isSynced: boolean) => {
+      if (isSynced) {
+        applyRecovery();
+      }
+      window.dispatchEvent(new Event('yjs-status'));
+      window.dispatchEvent(new Event('yjs-change'));
+    });
+
+    const healConnection = () => {
+      if (!yProvider) return;
+      if (!yProvider.wsconnected) {
+        yProvider.connect();
+      }
+    };
+
+    const onOnline = () => healConnection();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') healConnection();
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('focus', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    healHandlers = { online: onOnline, visibility: onVisibility };
+
     window.dispatchEvent(new Event('yjs-status'));
-  });
 
-  yProvider.on('sync', (isSynced: boolean) => {
-    if (isSynced) {
-      applyRecovery();
-    }
-    window.dispatchEvent(new Event('yjs-status'));
-    window.dispatchEvent(new Event('yjs-change'));
-  });
+    localUserId = Math.floor(Math.random() * 10000);
+    updateLocalAwareness();
 
-  const healConnection = () => {
-    if (!yProvider) return;
-    if (!yProvider.wsconnected) {
-      yProvider.connect();
-    }
+    provider.awareness.on('update', () => {
+      window.dispatchEvent(new Event('awareness-change'));
+    });
   };
 
-  const onOnline = () => healConnection();
-  const onVisibility = () => {
-    if (document.visibilityState === 'visible') healConnection();
-  };
-
-  window.addEventListener('online', onOnline);
-  window.addEventListener('focus', onOnline);
-  document.addEventListener('visibilitychange', onVisibility);
-  healHandlers = { online: onOnline, visibility: onVisibility };
-
-  window.dispatchEvent(new Event('yjs-status'));
-
-  localUserId = Math.floor(Math.random() * 10000);
-  updateLocalAwareness();
-
-  yProvider.awareness.on('update', () => {
-    window.dispatchEvent(new Event('awareness-change'));
-  });
+  // Wait until the local IndexedDB copy is fully loaded before connecting
+  // to the server, so the initial sync sends the stored state, not an empty doc.
+  const whenSynced = (persistence as unknown as { whenSynced?: Promise<unknown> }).whenSynced;
+  if (whenSynced && typeof whenSynced.then === 'function') {
+    whenSynced.then(startProvider, startProvider);
+  } else {
+    persistence.on('synced', startProvider);
+  }
 }
 
 export function getUsers() {
@@ -470,6 +489,7 @@ export function deleteStrengthEntry(date: string, person: 'roma' | 'zhenya', exe
 }
 
 export function disconnect() {
+  connectGeneration += 1;
   if (healHandlers) {
     window.removeEventListener('online', healHandlers.online);
     window.removeEventListener('focus', healHandlers.online);
