@@ -95,16 +95,17 @@ function getMonthCells(year: number, month: number): (Date | null)[] {
 }
 
 const calendarToday = new Date();
-const CALENDAR_BASE_YEAR = calendarToday.getFullYear();
-const CALENDAR_YEARS = [
-  CALENDAR_BASE_YEAR - 1,
-  CALENDAR_BASE_YEAR,
-  CALENDAR_BASE_YEAR + 1,
-  CALENDAR_BASE_YEAR + 2,
-];
+const CALENDAR_START_YEAR = 2026;
+const CALENDAR_START_MONTH = 11; // Декабрь 2026
+const CALENDAR_END_YEAR = Math.max(calendarToday.getFullYear() + 2, CALENDAR_START_YEAR + 2);
+const CALENDAR_YEARS: number[] = [];
+for (let year = CALENDAR_START_YEAR; year <= CALENDAR_END_YEAR; year++) {
+  CALENDAR_YEARS.push(year);
+}
 const CALENDAR_MONTHS: { year: number; month: number; key: string }[] = [];
 for (const year of CALENDAR_YEARS) {
-  for (let month = 0; month < 12; month++) {
+  const startMonth = year === CALENDAR_START_YEAR ? CALENDAR_START_MONTH : 0;
+  for (let month = startMonth; month < 12; month++) {
     CALENDAR_MONTHS.push({ year, month, key: `${year}-${month}` });
   }
 }
@@ -430,6 +431,8 @@ export default function Calendar({ roomId }: CalendarProps) {
       {pickerOpen && (
         <MonthPicker
           years={CALENDAR_YEARS}
+          startYear={CALENDAR_START_YEAR}
+          startMonth={CALENDAR_START_MONTH}
           initialYear={pickerStart.year}
           initialMonth={pickerStart.month}
           onConfirm={(year, month) => {
