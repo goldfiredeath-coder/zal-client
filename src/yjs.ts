@@ -396,6 +396,21 @@ export function clearDayData(date: string) {
   yDoc.getMap<any>('days').delete(date);
 }
 
+export function isBusyDate(date: string): boolean {
+  if (!yDoc) return false;
+  return yDoc.getMap<any>('busy').has(date);
+}
+
+export function toggleBusyDate(date: string): void {
+  if (!yDoc) return;
+  const busy = yDoc.getMap<any>('busy');
+  if (busy.has(date)) {
+    busy.delete(date);
+  } else {
+    busy.set(date, true);
+  }
+}
+
 export interface StrengthEntry {
   weight: string;
   sets: string;

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
-import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates } from './yjs';
+import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates, isBusyDate, toggleBusyDate } from './yjs';
 import type { DayData } from './yjs';
 import WeightChart from './WeightChart';
 import StrengthView from './StrengthView';
@@ -118,6 +118,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   void roomId;
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [busyMode, setBusyMode] = useState(false);
   const [pickerStart, setPickerStart] = useState<{ year: number; month: number }>(() => ({
     year: calendarToday.getFullYear(),
     month: calendarToday.getMonth(),
@@ -212,6 +213,15 @@ export default function Calendar({ roomId }: CalendarProps) {
 
     openModal(dateStr);
   }, [openModal]);
+
+  const handleBusyClick = useCallback((dateStr: string, date: Date) => {
+    if (isPastDate(date)) return;
+    if (isTooFarDate(date)) {
+      setNotice('РАНО СТАВИТЬ ЭТОТ ДЕНЬ');
+      return;
+    }
+    toggleBusyDate(dateStr);
+  }, []);
 
   useEffect(() => {
     if (modalOpen && modalDate) {
@@ -341,6 +351,7 @@ export default function Calendar({ roomId }: CalendarProps) {
                 const past = isPastDate(date);
                 const booked = hasDayData(dateStr);
                 const bookedPast = booked && past;
+                const busy = !past && isBusyDate(dateStr);
                 const warning = booked && !past && getDayData(dateStr).bet === 'yes';
                 const disabled = past && !booked;
 
@@ -350,13 +361,14 @@ export default function Calendar({ roomId }: CalendarProps) {
                   booked && !past ? 'day-booked' : '',
                   warning ? 'day-warning' : '',
                   bookedPast ? 'day-past' : '',
+                  busy ? 'day-busy' : '',
                 ].filter(Boolean).join(' ');
 
                 return (
                   <button
                     key={i}
                     className={className}
-                    onClick={() => handleDayClick(dateStr, date)}
+                    onClick={() => (busyMode ? handleBusyClick(dateStr, date) : handleDayClick(dateStr, date))}
                     disabled={disabled}
                   >
                     {date.getDate()}
@@ -368,6 +380,20 @@ export default function Calendar({ roomId }: CalendarProps) {
           </section>
         ))}
       </div>
+
+      <button
+        type="button"
+        className={`busy-toggle-btn${busyMode ? ' active' : ''}`}
+        onClick={() => setBusyMode(v => !v)}
+      >
+        {busyMode ? '✓ Готово' : '🚫 Когда занят'}
+      </button>
+
+      {busyMode && (
+        <p className="busy-hint">
+          Нажми на дни в течение недели, когда не сможешь прийти — цифра станет красной. Повторный клик убирает отметку.
+        </p>
+      )}
 
       {bookedDates.length > 0 && (
         <div className="booked-info">

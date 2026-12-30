@@ -449,6 +449,50 @@ body {
   text-shadow: 0 0 6px var(--yellow-glow);
 }
 
+.calendar-day.day-busy {
+  color: var(--red);
+  text-shadow: 0 0 8px var(--red-glow);
+}
+
+.calendar-day.day-busy.selected,
+.calendar-day.day-busy.day-red,
+.calendar-day.day-busy.day-green {
+  color: var(--red);
+}
+
+.busy-toggle-btn {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.busy-toggle-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.busy-toggle-btn.active {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(231, 76, 60, 0.1);
+}
+
+.busy-hint {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
 .other-month {
   opacity: 0.3;
 }
