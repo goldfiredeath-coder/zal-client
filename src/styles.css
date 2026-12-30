@@ -39,6 +39,12 @@ body {
   overflow-x: hidden;
 }
 
+#root {
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+}
+
 .app {
   max-width: 480px;
   width: 100%;
