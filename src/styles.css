@@ -229,6 +229,142 @@ body {
   text-transform: uppercase;
 }
 
+.months-scroll {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.months-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.month-section {
+  flex: 0 0 100%;
+  min-width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  box-sizing: border-box;
+}
+
+.month-title {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0.15rem 0 0.75rem;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.month-title:hover {
+  color: var(--accent);
+}
+
+.month-title-caret {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.calendar-day-empty {
+  aspect-ratio: 1;
+}
+
+.month-picker {
+  max-width: 340px;
+}
+
+.picker-wheels {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.picker-highlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 44px;
+  height: 44px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.picker-col {
+  height: 132px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  flex: 1;
+}
+
+.picker-col::-webkit-scrollbar {
+  display: none;
+}
+
+.picker-col-month {
+  flex: 1.4;
+}
+
+.picker-col-year {
+  flex: 1;
+}
+
+.picker-spacer {
+  height: 44px;
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: color 0.2s;
+}
+
+.picker-item.active {
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .months-scroll {
+    scrollbar-width: thin;
+  }
+
+  .months-scroll::-webkit-scrollbar {
+    display: block;
+    height: 8px;
+  }
+
+  .months-scroll::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 4px;
+  }
+}
+
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);

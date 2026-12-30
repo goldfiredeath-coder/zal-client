@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates } from './yjs';
 import type { DayData } from './yjs';
 import WeightChart from './WeightChart';
 import StrengthView from './StrengthView';
 import StrengthEditor from './StrengthEditor';
+import MonthPicker from './MonthPicker';
 
 interface CalendarProps {
   roomId: string;
@@ -80,33 +81,46 @@ function toNumber(value: string): number | null {
   return Number.isFinite(numeric) ? numeric : null;
 }
 
-function getDaysInMonth(year: number, month: number): { date: Date; otherMonth: boolean }[] {
-  const days: { date: Date; otherMonth: boolean }[] = [];
-  const firstDay = new Date(year, month, 1);
-  const dayOfWeek = (firstDay.getDay() + 6) % 7;
+function getMonthCells(year: number, month: number): (Date | null)[] {
+  const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  const cells: (Date | null)[] = [];
 
-  for (let i = dayOfWeek - 1; i >= 0; i--) {
-    days.push({ date: new Date(year, month, -i), otherMonth: true });
+  for (let i = 0; i < lead; i++) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day++) cells.push(new Date(year, month, day));
+  while (cells.length < 42) cells.push(null);
+
+  return cells;
+}
+
+const calendarToday = new Date();
+const CALENDAR_BASE_YEAR = calendarToday.getFullYear();
+const CALENDAR_YEARS = [
+  CALENDAR_BASE_YEAR - 1,
+  CALENDAR_BASE_YEAR,
+  CALENDAR_BASE_YEAR + 1,
+  CALENDAR_BASE_YEAR + 2,
+];
+const CALENDAR_MONTHS: { year: number; month: number; key: string }[] = [];
+for (const year of CALENDAR_YEARS) {
+  for (let month = 0; month < 12; month++) {
+    CALENDAR_MONTHS.push({ year, month, key: `${year}-${month}` });
   }
+}
 
-  const date = new Date(year, month, 1);
-  while (date.getMonth() === month) {
-    days.push({ date: new Date(date), otherMonth: false });
-    date.setDate(date.getDate() + 1);
-  }
-
-  const remaining = 42 - days.length;
-  for (let i = 1; i <= remaining; i++) {
-    days.push({ date: new Date(year, month + 1, i), otherMonth: true });
-  }
-
-  return days;
+function monthIndex(year: number, month: number): number {
+  return CALENDAR_MONTHS.findIndex(item => item.year === year && item.month === month);
 }
 
 export default function Calendar({ roomId }: CalendarProps) {
   void roomId;
-  const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
-  const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerStart, setPickerStart] = useState<{ year: number; month: number }>(() => ({
+    year: calendarToday.getFullYear(),
+    month: calendarToday.getMonth(),
+  }));
   const [users] = useState<Map<number, string>>(new Map());
   const [, setTick] = useState(0);
 
@@ -215,25 +229,37 @@ export default function Calendar({ roomId }: CalendarProps) {
     };
   }, []);
 
-  const prevMonth = () => {
-    if (currentMonth === 0) {
-      setCurrentMonth(11);
-      setCurrentYear(y => y - 1);
-    } else {
-      setCurrentMonth(m => m - 1);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const now = new Date();
+    const index = monthIndex(now.getFullYear(), now.getMonth());
+    if (index >= 0) {
+      el.scrollLeft = index * el.clientWidth;
+    }
+  }, []);
+
+  const openMonthPicker = (year: number, month: number) => {
+    setPickerStart({ year, month });
+    setPickerOpen(true);
+  };
+
+  const scrollToMonth = (year: number, month: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const index = monthIndex(year, month);
+    if (index >= 0) {
+      el.scrollTo({ left: index * el.clientWidth, behavior: 'smooth' });
     }
   };
 
-  const nextMonth = () => {
-    if (currentMonth === 11) {
-      setCurrentMonth(0);
-      setCurrentYear(y => y + 1);
-    } else {
-      setCurrentMonth(m => m + 1);
+  const handleMonthsWheel = (event: { deltaX: number; deltaY: number }) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      el.scrollLeft += event.deltaY;
     }
   };
-
-  const days = getDaysInMonth(currentYear, currentMonth);
 
   const bookedDates = getBookedDates()
     .map(str => ({ str, date: parseDate(str) }))
@@ -287,51 +313,59 @@ export default function Calendar({ roomId }: CalendarProps) {
 
   return (
     <div className="calendar-container">
-      <div className="calendar-header">
-        <button className="nav-btn" onClick={prevMonth}>◀</button>
-        <h2 className="calendar-title">
-          {MONTHS_RU[currentMonth]} {currentYear}
-        </h2>
-        <button className="nav-btn" onClick={nextMonth}>▶</button>
-      </div>
-
       <div className="calendar-weekdays">
         {DAYS_RU.map(day => (
           <div key={day} className="weekday">{day}</div>
         ))}
       </div>
 
-      <div className="calendar-grid">
-        {days.map((item, i) => {
-          const dateStr = formatDate(item.date);
-          const otherMonth = item.otherMonth;
-          const past = isPastDate(item.date);
-          const booked = hasDayData(dateStr);
-          const bookedPast = booked && past;
-          const warning = booked && !past && getDayData(dateStr).bet === 'yes';
-          const disabled = past && !booked;
-
-          const className = [
-            'calendar-day',
-            isToday(item.date) ? 'today' : '',
-            otherMonth ? 'other-month' : '',
-            booked && !past ? 'day-booked' : '',
-            warning ? 'day-warning' : '',
-            bookedPast ? 'day-past' : '',
-          ].filter(Boolean).join(' ');
-
-          return (
+      <div className="months-scroll" ref={scrollRef} onWheel={handleMonthsWheel}>
+        {CALENDAR_MONTHS.map(({ year, month, key }) => (
+          <section className="month-section" key={key}>
             <button
-              key={i}
-              className={className}
-              onClick={() => handleDayClick(dateStr, item.date)}
-              disabled={disabled}
+              type="button"
+              className="month-title"
+              onClick={() => openMonthPicker(year, month)}
             >
-              {item.date.getDate()}
-              {warning && <span className="warn-marks">!!!</span>}
+              {MONTHS_RU[month]} {year} <span className="month-title-caret">▾</span>
             </button>
-          );
-        })}
+
+            <div className="calendar-grid">
+              {getMonthCells(year, month).map((date, i) => {
+                if (!date) {
+                  return <div key={i} className="calendar-day-empty" />;
+                }
+
+                const dateStr = formatDate(date);
+                const past = isPastDate(date);
+                const booked = hasDayData(dateStr);
+                const bookedPast = booked && past;
+                const warning = booked && !past && getDayData(dateStr).bet === 'yes';
+                const disabled = past && !booked;
+
+                const className = [
+                  'calendar-day',
+                  isToday(date) ? 'today' : '',
+                  booked && !past ? 'day-booked' : '',
+                  warning ? 'day-warning' : '',
+                  bookedPast ? 'day-past' : '',
+                ].filter(Boolean).join(' ');
+
+                return (
+                  <button
+                    key={i}
+                    className={className}
+                    onClick={() => handleDayClick(dateStr, date)}
+                    disabled={disabled}
+                  >
+                    {date.getDate()}
+                    {warning && <span className="warn-marks">!!!</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       </div>
 
       {bookedDates.length > 0 && (
@@ -392,6 +426,19 @@ export default function Calendar({ roomId }: CalendarProps) {
       )}
 
       {strengthViewOpen && <StrengthView onClose={() => setStrengthViewOpen(false)} />}
+
+      {pickerOpen && (
+        <MonthPicker
+          years={CALENDAR_YEARS}
+          initialYear={pickerStart.year}
+          initialMonth={pickerStart.month}
+          onConfirm={(year, month) => {
+            setPickerOpen(false);
+            scrollToMonth(year, month);
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
 
       {notice && (
         <div className="modal-overlay" onClick={() => setNotice('')}>
