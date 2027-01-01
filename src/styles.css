@@ -266,6 +266,12 @@ body {
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.months-scroll:active {
+  cursor: grabbing;
 }
 
 .months-scroll::-webkit-scrollbar {
@@ -393,7 +399,7 @@ body {
   border: 1px solid transparent;
   border-radius: 14px;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
@@ -1255,7 +1261,7 @@ body {
   }
 
   .calendar-day {
-    font-size: 0.8rem;
+    font-size: 0.95rem;
   }
 
   .calendar-title {

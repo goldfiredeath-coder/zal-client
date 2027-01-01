@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates, isBusyDate, toggleBusyDate } from './yjs';
 import type { DayData } from './yjs';
 import WeightChart from './WeightChart';
@@ -117,6 +118,7 @@ function monthIndex(year: number, month: number): number {
 export default function Calendar({ roomId }: CalendarProps) {
   void roomId;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const suppressClickRef = useRef(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busyMode, setBusyMode] = useState(false);
   const [pickerStart, setPickerStart] = useState<{ year: number; month: number }>(() => ({
@@ -272,6 +274,44 @@ export default function Calendar({ roomId }: CalendarProps) {
     }
   };
 
+  const handleMonthsMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const startX = event.clientX;
+    const startLeft = el.scrollLeft;
+    let moved = false;
+
+    const onMove = (ev: MouseEvent) => {
+      const dx = ev.clientX - startX;
+      if (!moved && Math.abs(dx) > 4) moved = true;
+      if (!moved) return;
+      ev.preventDefault();
+      el.scrollLeft = startLeft - dx;
+    };
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      if (moved) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => { suppressClickRef.current = false; }, 50);
+      }
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const handleMonthsClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
   const bookedDates = getBookedDates()
     .map(str => ({ str, date: parseDate(str) }))
     .filter(({ date }) => !isPastDate(date))
@@ -324,13 +364,13 @@ export default function Calendar({ roomId }: CalendarProps) {
 
   return (
     <div className="calendar-container">
-      <div className="calendar-weekdays">
-        {DAYS_RU.map(day => (
-          <div key={day} className="weekday">{day}</div>
-        ))}
-      </div>
-
-      <div className="months-scroll" ref={scrollRef} onWheel={handleMonthsWheel}>
+      <div
+        className="months-scroll"
+        ref={scrollRef}
+        onWheel={handleMonthsWheel}
+        onMouseDown={handleMonthsMouseDown}
+        onClickCapture={handleMonthsClickCapture}
+      >
         {CALENDAR_MONTHS.map(({ year, month, key }) => (
           <section className="month-section" key={key}>
             <button
@@ -340,6 +380,12 @@ export default function Calendar({ roomId }: CalendarProps) {
             >
               {MONTHS_RU[month]} {year}
             </button>
+
+            <div className="calendar-weekdays">
+              {DAYS_RU.map(day => (
+                <div key={day} className="weekday">{day}</div>
+              ))}
+            </div>
 
             <div className="calendar-grid">
               {getMonthCells(year, month).map((date, i) => {
@@ -381,20 +427,6 @@ export default function Calendar({ roomId }: CalendarProps) {
         ))}
       </div>
 
-      <button
-        type="button"
-        className={`busy-toggle-btn${busyMode ? ' active' : ''}`}
-        onClick={() => setBusyMode(v => !v)}
-      >
-        {busyMode ? '✓ Готово' : '🚫 Когда занят'}
-      </button>
-
-      {busyMode && (
-        <p className="busy-hint">
-          Нажми на дни в течение недели, когда не сможешь прийти — цифра станет красной. Повторный клик убирает отметку.
-        </p>
-      )}
-
       {bookedDates.length > 0 && (
         <div className="booked-info">
           <p className="booked-text">
@@ -430,6 +462,20 @@ export default function Calendar({ roomId }: CalendarProps) {
             👥 В сети: {users.size}
           </p>
         </div>
+      )}
+
+      <button
+        type="button"
+        className={`busy-toggle-btn${busyMode ? ' active' : ''}`}
+        onClick={() => setBusyMode(v => !v)}
+      >
+        {busyMode ? '✓ Готово' : '🚫 Когда занят'}
+      </button>
+
+      {busyMode && (
+        <p className="busy-hint">
+          Нажми на дни в течение недели, когда не сможешь прийти — цифра станет красной. Повторный клик убирает отметку.
+        </p>
       )}
 
       <button className="chart-btn" onClick={() => setStrengthViewOpen(true)}>
