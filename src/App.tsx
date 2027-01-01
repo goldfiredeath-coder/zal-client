@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync, getBookedDates, getDayData } from './yjs';
 import Calendar from './Calendar';
@@ -102,6 +102,7 @@ export default function App() {
   const [titleSwitching, setTitleSwitching] = useState(false);
   const [cycleSignal, setCycleSignal] = useState(0);
   const [glinting, setGlinting] = useState(false);
+  const [glintReverse, setGlintReverse] = useState(false);
   const [glitching, setGlitching] = useState(false);
   const [glitchVars, setGlitchVars] = useState<LetterStyle[]>([]);
   const switchingRef = useRef(false);
@@ -286,43 +287,45 @@ export default function App() {
       if (!document.hidden) performSwitch();
       timer = window.setTimeout(tick, 5000);
     };
-    timer = window.setTimeout(tick, 5000);
+    timer = window.setTimeout(tick, 10000);
     return () => window.clearTimeout(timer);
   }, [name, cycleSignal, performSwitch]);
 
   useEffect(() => {
     const glintInterval = window.setInterval(() => {
+      setGlintReverse(Math.random() < 0.5);
       setGlinting(true);
       window.clearTimeout(glintTimeoutRef.current);
-      glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 1500);
+      glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 2250);
     }, 8000);
 
     const glitchInterval = window.setInterval(() => {
       const vars: LetterStyle[] = [];
       for (let i = 0; i < 64; i++) {
-        if (Math.random() < 0.22) {
+        if (Math.random() < 0.2) {
           vars.push({ '--gdelay': '10s' });
           continue;
         }
         const rnd = (amp: number) => (Math.random() * 2 - 1) * amp;
+        const cyanShift = -(1 + Math.random() * 4);
+        const redShift = 1 + Math.random() * 4;
         vars.push({
-          '--gdelay': `${(Math.random() * 0.42).toFixed(3)}s`,
+          '--gdelay': `${(Math.random() * 0.45).toFixed(3)}s`,
+          '--gdur': `${(0.38 + Math.random() * 0.22).toFixed(2)}s`,
           '--gx1': `${rnd(4).toFixed(1)}px`,
-          '--gy1': `${rnd(2.5).toFixed(1)}px`,
-          '--gk1': `${rnd(7).toFixed(1)}deg`,
           '--gx2': `${rnd(4).toFixed(1)}px`,
-          '--gy2': `${rnd(2.5).toFixed(1)}px`,
-          '--gk2': `${rnd(7).toFixed(1)}deg`,
           '--gx3': `${rnd(3).toFixed(1)}px`,
-          '--gy3': `${rnd(2).toFixed(1)}px`,
-          '--gk3': `${rnd(5).toFixed(1)}deg`,
+          '--gcx1': `${cyanShift.toFixed(1)}px`,
+          '--gcy1': `${rnd(1.8).toFixed(1)}px`,
+          '--gcx2': `${redShift.toFixed(1)}px`,
+          '--gcy2': `${rnd(1.8).toFixed(1)}px`,
         });
       }
       setGlitchVars(vars);
       setGlitching(true);
       window.clearTimeout(glitchTimeoutRef.current);
-      glitchTimeoutRef.current = window.setTimeout(() => setGlitching(false), 1100);
-    }, 16000);
+      glitchTimeoutRef.current = window.setTimeout(() => setGlitching(false), 1400);
+    }, 20000);
 
     return () => {
       window.clearInterval(glintInterval);
@@ -338,18 +341,34 @@ export default function App() {
     setCycleSignal(s => s + 1);
   }, [name, performSwitch]);
 
-  const renderLetters = (text: string) =>
-    [...text].map((ch, i) => {
-      const style: LetterStyle = {
-        ...(glitchVars[i] || {}),
-        '--glint-delay': `${Math.min(i * 0.035, 0.8).toFixed(3)}s`,
-      };
+  const renderLetters = (text: string) => {
+    const words = text.split(' ');
+    const total = words.reduce((sum, w) => sum + [...w].length, 0);
+    const step = total > 1 ? Math.min(0.045, 0.9 / (total - 1)) : 0;
+    let charIndex = 0;
+
+    return words.map((word, wi) => {
+      const letters = [...word].map((ch, ci) => {
+        const idx = charIndex++;
+        const order = glintReverse ? total - 1 - idx : idx;
+        const style: LetterStyle = {
+          ...(glitchVars[idx] || {}),
+          '--glint-delay': `${(order * step).toFixed(3)}s`,
+        };
+        return (
+          <span key={ci} className="title-letter" data-char={ch} style={style}>
+            {ch}
+          </span>
+        );
+      });
       return (
-        <span key={i} className="title-letter" style={style}>
-          {ch === ' ' ? '\u00A0' : ch}
-        </span>
+        <Fragment key={wi}>
+          {wi > 0 ? ' ' : null}
+          <span className="title-word">{letters}</span>
+        </Fragment>
       );
     });
+  };
 
   const renderTitle = (clickable: boolean) => {
     const fxClasses = `${glinting ? ' title-glinting' : ''}${glitching ? ' title-glitching' : ''}`;
