@@ -63,7 +63,7 @@ body {
   animation: shimmer 3s ease-in-out infinite;
   margin-bottom: 0.5rem;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 
 @keyframes shimmer {
@@ -143,7 +143,7 @@ body {
 .login-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 24px;
   padding: 1.5rem;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   text-align: left;
@@ -181,7 +181,7 @@ body {
 
 .calendar-container {
   background: var(--bg-card);
-  border-radius: 16px;
+  border-radius: 24px;
   padding: 1.5rem;
   border: 1px solid var(--border);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
@@ -209,7 +209,7 @@ body {
   color: var(--text);
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: 12px;
   cursor: pointer;
   font-size: 1rem;
   display: flex;
@@ -227,16 +227,17 @@ body {
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  margin-bottom: 0.5rem;
+  gap: 3px;
+  margin-bottom: 0.3rem;
 }
 
 .weekday {
   text-align: center;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-muted);
-  padding: 0.5rem 0;
+  padding: 0.35rem 0;
+  letter-spacing: 0.3px;
   text-transform: uppercase;
 }
 
@@ -270,7 +271,7 @@ body {
   width: 100%;
   background: none;
   border: none;
-  padding: 0.15rem 0 0.75rem;
+  padding: 0.1rem 0 0.55rem;
   color: var(--text);
   font-family: inherit;
   font-size: 1.15rem;
@@ -314,7 +315,7 @@ body {
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.04);
-  border-radius: 8px;
+  border-radius: 12px;
   pointer-events: none;
 }
 
@@ -384,7 +385,7 @@ body {
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: 3px;
 }
 
 .calendar-day {
@@ -395,7 +396,7 @@ body {
   justify-content: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 14px;
   color: var(--text);
   font-size: 0.9rem;
   font-weight: 500;
@@ -464,7 +465,7 @@ body {
   width: 100%;
   margin-top: 1rem;
   padding: 0.65rem 1rem;
-  border-radius: 10px;
+  border-radius: 16px;
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 600;
@@ -559,7 +560,7 @@ body {
 .modal {
   background: var(--bg-modal);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 24px;
   padding: 1.5rem;
   max-width: 440px;
   width: 100%;
@@ -582,7 +583,7 @@ body {
 .notice {
   background: var(--bg-modal);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 24px;
   padding: 1.5rem;
   max-width: 360px;
   width: 100%;
@@ -636,7 +637,7 @@ body {
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   color: var(--text-muted);
 }
 
@@ -658,7 +659,7 @@ body {
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.75rem 1.5rem;
-  border-radius: 10px;
+  border-radius: 16px;
   font-size: 0.95rem;
   font-family: inherit;
   font-weight: 600;
@@ -687,7 +688,7 @@ body {
   padding: 0.85rem 1rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
   margin-bottom: 1rem;
   text-align: left;
 }
@@ -731,7 +732,7 @@ body {
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.75rem 1.5rem;
-  border-radius: 10px;
+  border-radius: 16px;
   font-size: 0.95rem;
   font-family: inherit;
   font-weight: 600;
@@ -817,7 +818,7 @@ body {
   padding: 0.45rem 0.6rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .strength-entry-date {
@@ -896,7 +897,7 @@ body {
   padding: 1rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 .chart-svg {
@@ -987,7 +988,7 @@ body {
 .btn-danger {
   flex: 1;
   padding: 0.75rem 1.5rem;
-  border-radius: 10px;
+  border-radius: 16px;
   font-size: 0.95rem;
   font-family: inherit;
   font-weight: 600;
@@ -1025,7 +1026,7 @@ body {
   color: var(--text-muted);
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 12px;
   cursor: pointer;
   font-size: 1rem;
   display: flex;
@@ -1051,7 +1052,7 @@ body {
   color: var(--text-muted);
   margin-bottom: 0.5rem;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
 }
 
 .modal-input {
@@ -1059,7 +1060,7 @@ body {
   padding: 0.75rem 1rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   color: var(--text);
   font-size: 0.95rem;
   font-family: inherit;
@@ -1084,7 +1085,7 @@ body {
   color: var(--text);
   width: 40px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 14px;
   cursor: pointer;
   font-size: 1.2rem;
   display: flex;
@@ -1104,7 +1105,7 @@ body {
   padding: 0.75rem 1rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   color: var(--text);
   font-size: 1.1rem;
   font-family: 'Inter', monospace;
@@ -1130,7 +1131,7 @@ body {
   padding: 0.5rem 1rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text-muted);
   font-size: 0.85rem;
   font-family: inherit;
@@ -1159,7 +1160,7 @@ body {
   padding: 0.65rem 1rem;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 14px;
   color: var(--text-muted);
   font-size: 0.9rem;
   font-family: inherit;
@@ -1193,7 +1194,7 @@ body {
 .btn-save {
   flex: 1;
   padding: 0.75rem 1.5rem;
-  border-radius: 10px;
+  border-radius: 16px;
   font-size: 0.95rem;
   font-family: inherit;
   font-weight: 600;
@@ -1228,7 +1229,7 @@ body {
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.75rem 1.5rem;
-  border-radius: 10px;
+  border-radius: 16px;
   font-size: 0.95rem;
   font-family: inherit;
   font-weight: 600;
@@ -1275,7 +1276,7 @@ body {
   .modal {
     padding: 1rem 1rem 0;
     max-height: 90dvh;
-    border-radius: 16px;
+    border-radius: 24px;
     overscroll-behavior: contain;
   }
 
