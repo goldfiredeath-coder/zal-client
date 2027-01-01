@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState } from './yjs';
+import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync } from './yjs';
 import Calendar from './Calendar';
 
 function getRoomId(): string {
@@ -105,6 +105,81 @@ export default function App() {
       setChecking(false);
     }
   }, [code]);
+
+  useEffect(() => {
+    if (!name) return;
+
+    let startX: number | null = null;
+    let startY: number | null = null;
+    let pulling = false;
+    let syncTimer = 0;
+
+    const cancelGesture = () => {
+      startX = null;
+      startY = null;
+      pulling = false;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || window.scrollY > 0) {
+        cancelGesture();
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      pulling = false;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (startY === null || startX === null) return;
+      if (e.touches.length !== 1) {
+        cancelGesture();
+        return;
+      }
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!pulling) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        // Only a vertical downward drag from the top counts as the sync gesture.
+        if (Math.abs(dx) >= Math.abs(dy) || dy < 0) {
+          cancelGesture();
+          return;
+        }
+        pulling = true;
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (startY === null) {
+        cancelGesture();
+        return;
+      }
+      const endY = e.changedTouches[0]?.clientY ?? startY;
+      const dy = endY - startY;
+      const wasPulling = pulling;
+      cancelGesture();
+
+      if (wasPulling && dy > 80) {
+        window.clearTimeout(syncTimer);
+        // Wait until the native bounce animation settles.
+        syncTimer = window.setTimeout(() => forceSync(), 480);
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', cancelGesture, { passive: true });
+
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', cancelGesture);
+      window.clearTimeout(syncTimer);
+    };
+  }, [name]);
 
   const logout = useCallback(() => {
     if (!window.confirm('Выйти и ввести другой код?')) return;
