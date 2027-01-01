@@ -113,6 +113,10 @@ export default function App() {
   const glintTimeoutRef = useRef(0);
   const glitchTimeoutRef = useRef(0);
   const glitchSwitchRef = useRef(0);
+  const nextSwitchAtRef = useRef(Number.POSITIVE_INFINITY);
+  const clickCountRef = useRef(0);
+  const lastClickAtRef = useRef(0);
+  const lockUntilRef = useRef(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -260,8 +264,14 @@ export default function App() {
   useEffect(() => {
     if (!name) {
       window.clearTimeout(switchTimeoutRef.current);
+      window.clearTimeout(glintTimeoutRef.current);
       switchingRef.current = false;
       nextIsPhraseRef.current = true;
+      nextSwitchAtRef.current = Number.POSITIVE_INFINITY;
+      clickCountRef.current = 0;
+      lastClickAtRef.current = 0;
+      lockUntilRef.current = 0;
+      setGlinting(false);
       setPhrase(null);
       setTitleSwitching(false);
     }
@@ -324,8 +334,14 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [name, triggerGlitch]);
 
+  const stopGlint = useCallback(() => {
+    window.clearTimeout(glintTimeoutRef.current);
+    setGlinting(false);
+  }, []);
+
   const performSwitch = useCallback(() => {
     if (switchingRef.current) return;
+    stopGlint();
     switchingRef.current = true;
     setTitleSwitching(true);
 
@@ -338,10 +354,11 @@ export default function App() {
       switchingRef.current = false;
       setTitleSwitching(false);
     }, 280);
-  }, []);
+  }, [stopGlint]);
 
   const switchTextNow = useCallback(() => {
     if (!name) return;
+    stopGlint();
     window.clearTimeout(switchTimeoutRef.current);
     switchingRef.current = false;
     setTitleSwitching(false);
@@ -349,26 +366,46 @@ export default function App() {
     nextIsPhraseRef.current = !nextIsPhraseRef.current;
     setPhrase(showPhrase ? pickNextTrainingTitle() : null);
     setCycleSignal(s => s + 1);
-  }, [name]);
+  }, [name, stopGlint]);
 
   useEffect(() => {
-    if (!name) return;
+    if (!name) {
+      nextSwitchAtRef.current = Number.POSITIVE_INFINITY;
+      return;
+    }
     let timer = 0;
+    const schedule = (ms: number) => {
+      nextSwitchAtRef.current = performance.now() + ms;
+      timer = window.setTimeout(tick, ms);
+    };
     const tick = () => {
       if (!document.hidden) performSwitch();
-      timer = window.setTimeout(tick, 10000);
+      schedule(17500);
     };
-    timer = window.setTimeout(tick, 10000);
+    schedule(17500);
     return () => window.clearTimeout(timer);
   }, [name, cycleSignal, performSwitch]);
 
   useEffect(() => {
-    const glintInterval = window.setInterval(() => {
-      setGlintReverse(Math.random() < 0.5);
-      setGlinting(true);
-      window.clearTimeout(glintTimeoutRef.current);
-      glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 2250);
-    }, 8000);
+    let glintTimer = 0;
+    const runGlint = () => {
+      if (document.hidden) {
+        glintTimer = window.setTimeout(runGlint, 20000);
+        return;
+      }
+      const now = performance.now();
+      if (!switchingRef.current && now + 2600 <= nextSwitchAtRef.current) {
+        setGlintReverse(Math.random() < 0.5);
+        setGlinting(true);
+        window.clearTimeout(glintTimeoutRef.current);
+        glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 2250);
+        glintTimer = window.setTimeout(runGlint, 20000);
+      } else {
+        const wait = Math.max(500, nextSwitchAtRef.current - now + 600);
+        glintTimer = window.setTimeout(runGlint, wait);
+      }
+    };
+    glintTimer = window.setTimeout(runGlint, 20000);
 
     const glitchInterval = window.setInterval(() => {
       if (document.hidden) return;
@@ -378,7 +415,7 @@ export default function App() {
     }, 35000);
 
     return () => {
-      window.clearInterval(glintInterval);
+      window.clearTimeout(glintTimer);
       window.clearInterval(glitchInterval);
       window.clearTimeout(glintTimeoutRef.current);
       window.clearTimeout(glitchTimeoutRef.current);
@@ -388,9 +425,28 @@ export default function App() {
 
   const handleTitleClick = useCallback(() => {
     if (!name) return;
+    const now = Date.now();
+    if (now < lockUntilRef.current) return;
+
+    if (now - lastClickAtRef.current > 3000) clickCountRef.current = 0;
+    lastClickAtRef.current = now;
+    clickCountRef.current += 1;
+
+    if (clickCountRef.current >= 5) {
+      clickCountRef.current = 0;
+      lockUntilRef.current = now + 10000;
+      stopGlint();
+      window.clearTimeout(switchTimeoutRef.current);
+      switchingRef.current = false;
+      setTitleSwitching(false);
+      setPhrase('в очко себе потыкай');
+      setCycleSignal(s => s + 1);
+      return;
+    }
+
     performSwitch();
     setCycleSignal(s => s + 1);
-  }, [name, performSwitch]);
+  }, [name, performSwitch, stopGlint]);
 
   const renderLetters = (text: string) => {
     const words = text.split(' ');
