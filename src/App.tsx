@@ -51,7 +51,7 @@ export default function App() {
       // ignore storage errors
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#e4e5ec' : '#0a0a0f');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#d9dbe5' : '#0a0a0f');
   }, [theme]);
 
   useEffect(() => {
@@ -121,12 +121,27 @@ export default function App() {
       pulling = false;
     };
 
+    const root = document.getElementById('root');
+
+    const resetRoot = () => {
+      if (!root) return;
+      root.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+      root.style.transform = '';
+      window.setTimeout(() => {
+        if (root) root.style.transition = '';
+      }, 300);
+    };
+
     const onTouchMove = (e: TouchEvent) => {
       if (startY === null) return;
       const dy = e.touches[0].clientY - startY;
       if (dy > 10) {
         pulling = true;
         if (e.cancelable) e.preventDefault();
+        if (root) {
+          root.style.transition = 'none';
+          root.style.transform = `translateY(${Math.min(dy * 0.35, 60)}px)`;
+        }
       }
     };
 
@@ -134,8 +149,9 @@ export default function App() {
       if (startY === null) return;
       const endY = e.changedTouches[0]?.clientY ?? startY;
       const dy = endY - startY;
-      if (pulling && dy > 90) {
-        forceSync();
+      if (pulling) {
+        resetRoot();
+        if (dy > 90) forceSync();
       }
       startY = null;
       pulling = false;
@@ -151,6 +167,10 @@ export default function App() {
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
+      if (root) {
+        root.style.transition = '';
+        root.style.transform = '';
+      }
     };
   }, [name]);
 
@@ -200,15 +220,15 @@ export default function App() {
       <div className="calendar-wrap">
         <div className="user-row">
           <div className="user-left">
-            <button className="user-chip" onClick={logout}>
-              👤 {name}
-            </button>
             <span
               className={`sync-status${synced ? ' online' : ''}`}
               role="status"
               title={synced ? 'Синхронизировано' : 'Подключение…'}
               aria-label={synced ? 'Синхронизировано' : 'Подключение'}
             />
+            <button className="user-chip" onClick={logout}>
+              {name}
+            </button>
           </div>
           <button
             type="button"
