@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync, getBookedDates, getDayData } from './yjs';
 import Calendar from './Calendar';
+import { declineAccusativeText } from './declension';
 
 function getRoomId(): string {
   const hash = window.location.hash.slice(1);
@@ -58,7 +59,7 @@ function pickNextTrainingTitle(): string {
       : `${date.getDate()} ${MONTHS_RU_GEN[date.getMonth()]}`;
 
   if (data.bet === 'yes') {
-    const stake = data.betText.trim() || 'спор';
+    const stake = declineAccusativeText(data.betText.trim()) || 'спор';
     return `готов проебать ${stake} ${when}?`;
   }
 
