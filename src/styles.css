@@ -95,10 +95,20 @@ body {
   text-align: center;
 }
 
+.title-wrap {
+  margin-bottom: 0.5rem;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.title-wrap.switching {
+  opacity: 0;
+  transform: translateY(4px) scale(0.97);
+}
+
 .title {
   font-size: 4rem;
   font-weight: 900;
-  margin-bottom: 0.5rem;
+  margin: 0;
   text-transform: uppercase;
   letter-spacing: 1px;
   transform-origin: center;
@@ -119,7 +129,6 @@ body {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: title-glint 5s ease-in-out infinite, title-glitch 10s linear infinite;
   transform-origin: 50% 50%;
 }
 
@@ -127,32 +136,35 @@ body {
   font-size: clamp(1.45rem, 7.2vw, 2.5rem);
   line-height: 1.08;
   word-break: break-word;
-  background-image: linear-gradient(135deg, var(--title-a), var(--title-b), var(--title-a));
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: title-phrase-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes title-glint {
-  0%, 90%, 100% { filter: brightness(1); }
-  93% { filter: brightness(1.4) drop-shadow(0 0 5px rgba(255, 255, 255, 0.5)); }
-  96% { filter: brightness(1.18); }
+.title.title-glinting .title-letter {
+  animation: title-glint-run 0.55s ease-in-out both;
+  animation-delay: var(--glint-delay, 0s);
 }
 
-@keyframes title-glitch {
-  0%, 60%, 100% { transform: translate(0, 0) skewX(0deg); opacity: 1; }
-  60.5% { transform: translate(-2px, 1px) skewX(-4deg); opacity: 0.85; }
-  61.5% { transform: translate(2px, -1px) skewX(3deg); opacity: 1; }
-  62.5% { transform: translate(-1px, 0) skewX(-2deg); opacity: 0.9; }
-  63.5% { transform: translate(0, 0) skewX(0deg); opacity: 1; }
+.title.title-glitching .title-letter {
+  animation: title-glitch-run 0.42s linear both;
+  animation-delay: var(--gdelay, 0s);
 }
 
-@keyframes title-phrase-in {
-  0% { opacity: 0; transform: scale(0.88) translateY(4px); }
-  100% { opacity: 1; transform: none; }
+.title.title-glinting.title-glitching .title-letter {
+  animation: title-glint-run 0.55s ease-in-out both, title-glitch-run 0.42s linear both;
+  animation-delay: var(--glint-delay, 0s), var(--gdelay, 0s);
+}
+
+@keyframes title-glint-run {
+  0%, 100% { filter: brightness(1); }
+  42% { filter: brightness(1.42) drop-shadow(0 0 6px rgba(255, 255, 255, 0.55)); }
+  72% { filter: brightness(1.15); }
+}
+
+@keyframes title-glitch-run {
+  0%, 100% { transform: translate(0, 0) skewX(0deg); opacity: 1; }
+  18% { transform: translate(var(--gx1, -2px), var(--gy1, 1px)) skewX(var(--gk1, -5deg)); opacity: 0.86; }
+  36% { transform: translate(var(--gx2, 2px), var(--gy2, -1px)) skewX(var(--gk2, 4deg)); opacity: 1; }
+  54% { transform: translate(var(--gx3, -1px), var(--gy3, 0px)) skewX(var(--gk3, -2deg)); opacity: 0.9; }
+  72% { transform: translate(var(--gx2, 2px), var(--gy1, 1px)) skewX(var(--gk1, -5deg)); opacity: 0.95; }
 }
 
 .title-anim-fade-up {
@@ -221,9 +233,14 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .title[class*='title-anim-'],
-  .title-letter,
-  .title.title-phrase {
+  .title.title-glinting .title-letter,
+  .title.title-glitching .title-letter,
+  .title.title-glinting.title-glitching .title-letter {
     animation: none;
+  }
+
+  .title-wrap {
+    transition: none;
   }
 }
 

@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync, getBookedDates, getDayData } from './yjs';
 import Calendar from './Calendar';
 import { declineAccusativeText } from './declension';
@@ -22,7 +23,10 @@ function pickTitleAnim(): string {
   return TITLE_ANIMS[Math.floor(Math.random() * TITLE_ANIMS.length)];
 }
 
-const TITLE_CHARS = [...'Когда в зал?'];
+const MAIN_TITLE = 'Когда в зал?';
+
+type LetterStyle = CSSProperties & { [key: `--${string}`]: string | number };
+
 const MONTHS_RU_GEN = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
@@ -92,8 +96,19 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const [synced, setSynced] = useState(false);
   const [titleAnim] = useState(pickTitleAnim);
+  const [entranceDone, setEntranceDone] = useState(false);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [phrase, setPhrase] = useState('');
+  const [phrase, setPhrase] = useState<string | null>(null);
+  const [titleSwitching, setTitleSwitching] = useState(false);
+  const [cycleSignal, setCycleSignal] = useState(0);
+  const [glinting, setGlinting] = useState(false);
+  const [glitching, setGlitching] = useState(false);
+  const [glitchVars, setGlitchVars] = useState<LetterStyle[]>([]);
+  const switchingRef = useRef(false);
+  const nextIsPhraseRef = useRef(true);
+  const switchTimeoutRef = useRef(0);
+  const glintTimeoutRef = useRef(0);
+  const glitchTimeoutRef = useRef(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -234,49 +249,132 @@ export default function App() {
   }, [name]);
 
   useEffect(() => {
-    if (!phrase) return;
-    const timer = window.setTimeout(() => setPhrase(''), 8000);
+    const timer = window.setTimeout(() => setEntranceDone(true), 2000);
     return () => window.clearTimeout(timer);
-  }, [phrase]);
+  }, []);
+
+  useEffect(() => {
+    if (!name) {
+      window.clearTimeout(switchTimeoutRef.current);
+      switchingRef.current = false;
+      nextIsPhraseRef.current = true;
+      setPhrase(null);
+      setTitleSwitching(false);
+    }
+  }, [name]);
+
+  const performSwitch = useCallback(() => {
+    if (switchingRef.current) return;
+    switchingRef.current = true;
+    setTitleSwitching(true);
+
+    const showPhrase = nextIsPhraseRef.current;
+    nextIsPhraseRef.current = !nextIsPhraseRef.current;
+
+    window.clearTimeout(switchTimeoutRef.current);
+    switchTimeoutRef.current = window.setTimeout(() => {
+      setPhrase(showPhrase ? pickNextTrainingTitle() : null);
+      switchingRef.current = false;
+      setTitleSwitching(false);
+    }, 280);
+  }, []);
+
+  useEffect(() => {
+    if (!name) return;
+    let timer = 0;
+    const tick = () => {
+      if (!document.hidden) performSwitch();
+      timer = window.setTimeout(tick, 5000);
+    };
+    timer = window.setTimeout(tick, 5000);
+    return () => window.clearTimeout(timer);
+  }, [name, cycleSignal, performSwitch]);
+
+  useEffect(() => {
+    const glintInterval = window.setInterval(() => {
+      setGlinting(true);
+      window.clearTimeout(glintTimeoutRef.current);
+      glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 1500);
+    }, 8000);
+
+    const glitchInterval = window.setInterval(() => {
+      const vars: LetterStyle[] = [];
+      for (let i = 0; i < 64; i++) {
+        if (Math.random() < 0.22) {
+          vars.push({ '--gdelay': '10s' });
+          continue;
+        }
+        const rnd = (amp: number) => (Math.random() * 2 - 1) * amp;
+        vars.push({
+          '--gdelay': `${(Math.random() * 0.42).toFixed(3)}s`,
+          '--gx1': `${rnd(4).toFixed(1)}px`,
+          '--gy1': `${rnd(2.5).toFixed(1)}px`,
+          '--gk1': `${rnd(7).toFixed(1)}deg`,
+          '--gx2': `${rnd(4).toFixed(1)}px`,
+          '--gy2': `${rnd(2.5).toFixed(1)}px`,
+          '--gk2': `${rnd(7).toFixed(1)}deg`,
+          '--gx3': `${rnd(3).toFixed(1)}px`,
+          '--gy3': `${rnd(2).toFixed(1)}px`,
+          '--gk3': `${rnd(5).toFixed(1)}deg`,
+        });
+      }
+      setGlitchVars(vars);
+      setGlitching(true);
+      window.clearTimeout(glitchTimeoutRef.current);
+      glitchTimeoutRef.current = window.setTimeout(() => setGlitching(false), 1100);
+    }, 16000);
+
+    return () => {
+      window.clearInterval(glintInterval);
+      window.clearInterval(glitchInterval);
+      window.clearTimeout(glintTimeoutRef.current);
+      window.clearTimeout(glitchTimeoutRef.current);
+    };
+  }, []);
 
   const handleTitleClick = useCallback(() => {
-    if (phrase) {
-      setPhrase('');
-      return;
-    }
-    setPhrase(pickNextTrainingTitle());
-  }, [phrase]);
+    if (!name) return;
+    performSwitch();
+    setCycleSignal(s => s + 1);
+  }, [name, performSwitch]);
+
+  const renderLetters = (text: string) =>
+    [...text].map((ch, i) => {
+      const style: LetterStyle = {
+        ...(glitchVars[i] || {}),
+        '--glint-delay': `${Math.min(i * 0.035, 0.8).toFixed(3)}s`,
+      };
+      return (
+        <span key={i} className="title-letter" style={style}>
+          {ch === ' ' ? '\u00A0' : ch}
+        </span>
+      );
+    });
 
   const renderTitle = (clickable: boolean) => {
-    if (phrase) {
-      return (
-        <h1
-          key={`phrase-${phrase}`}
-          className={`title title-phrase${clickable ? ' title-clickable' : ''}`}
-          onClick={clickable ? handleTitleClick : undefined}
-        >
-          {phrase}
-        </h1>
-      );
-    }
+    const fxClasses = `${glinting ? ' title-glinting' : ''}${glitching ? ' title-glitching' : ''}`;
 
     return (
-      <h1
-        className={`title ${titleAnim}${clickable ? ' title-clickable' : ''}`}
-        onClick={clickable ? handleTitleClick : undefined}
-        role={clickable ? 'button' : undefined}
-        tabIndex={clickable ? 0 : undefined}
-      >
-        {TITLE_CHARS.map((ch, i) => (
-          <span
-            key={i}
-            className="title-letter"
-            style={{ animationDelay: `${(i * 0.045).toFixed(3)}s, ${(i * 0.04).toFixed(3)}s` }}
+      <div className={`title-wrap${titleSwitching ? ' switching' : ''}`}>
+        {phrase ? (
+          <h1
+            key={`phrase-${phrase}`}
+            className={`title title-phrase${clickable ? ' title-clickable' : ''}${fxClasses}`}
+            onClick={clickable ? handleTitleClick : undefined}
           >
-            {ch === ' ' ? '\u00A0' : ch}
-          </span>
-        ))}
-      </h1>
+            {renderLetters(phrase)}
+          </h1>
+        ) : (
+          <h1
+            className={`title${!entranceDone ? ` ${titleAnim}` : ''}${clickable ? ' title-clickable' : ''}${fxClasses}`}
+            onClick={clickable ? handleTitleClick : undefined}
+            role={clickable ? 'button' : undefined}
+            tabIndex={clickable ? 0 : undefined}
+          >
+            {renderLetters(MAIN_TITLE)}
+          </h1>
+        )}
+      </div>
     );
   };
 
@@ -286,7 +384,7 @@ export default function App() {
     setName('');
     setCode('');
     setError('');
-    setPhrase('');
+    setPhrase(null);
   }, []);
 
   if (!name) {
