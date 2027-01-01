@@ -8,18 +8,29 @@ function getRoomId(): string {
 }
 
 const TITLE_ANIMS = [
-  'title-anim-pop',
-  'title-anim-drop',
-  'title-anim-flip',
-  'title-anim-slide',
-  'title-anim-bounce',
-  'title-anim-glow',
-  'title-anim-spin',
-  'title-anim-wave',
+  'title-anim-fade-up',
+  'title-anim-fade-down',
+  'title-anim-grow',
+  'title-anim-left',
+  'title-anim-right',
+  'title-anim-blur',
+  'title-anim-soft-bounce',
 ];
 
 function pickTitleAnim(): string {
   return TITLE_ANIMS[Math.floor(Math.random() * TITLE_ANIMS.length)];
+}
+
+type Theme = 'dark' | 'light';
+
+function getInitialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem('zal-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'dark';
 }
 
 export default function App() {
@@ -30,6 +41,18 @@ export default function App() {
   const [checking, setChecking] = useState(false);
   const [synced, setSynced] = useState(false);
   const [titleAnim] = useState(pickTitleAnim);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('zal-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f4f8' : '#0a0a0f');
+  }, [theme]);
 
   useEffect(() => {
     if (!name) return;
@@ -138,6 +161,20 @@ export default function App() {
             onClick={forceSync}
           >
             {synced ? 'синхронизировано' : 'переподключение…'}
+          </button>
+          <button
+            type="button"
+            className={`theme-switch${theme === 'light' ? ' light' : ''}`}
+            title={theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему'}
+            aria-label="Переключить тему"
+            aria-pressed={theme === 'light'}
+            onClick={() => setTheme(t => (t === 'light' ? 'dark' : 'light'))}
+          >
+            <span className="theme-switch-knob">
+              <span key={theme} className="theme-switch-icon">
+                {theme === 'light' ? '☀️' : '🌙'}
+              </span>
+            </span>
           </button>
         </div>
 
