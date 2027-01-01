@@ -64,11 +64,6 @@
   --booked-bg: rgba(23, 138, 76, 0.82);
 }
 
-html,
-body {
-  overscroll-behavior-y: contain;
-}
-
 body {
   font-family: 'Inter', -apple-system, sans-serif;
   background: var(--bg);
