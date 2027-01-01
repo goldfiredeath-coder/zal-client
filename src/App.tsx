@@ -109,6 +109,7 @@ export default function App() {
   useEffect(() => {
     if (!name) return;
 
+    let startX: number | null = null;
     let startY: number | null = null;
     let pulling = false;
     let moveRaf = 0;
@@ -126,9 +127,11 @@ export default function App() {
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1 || window.scrollY > 0) {
+        startX = null;
         startY = null;
         return;
       }
+      startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       pulling = false;
     };
@@ -151,29 +154,45 @@ export default function App() {
       root.style.transform = `translateY(${Math.min(pendingDy * 0.45, 96)}px)`;
     };
 
+    const cancelGesture = () => {
+      startX = null;
+      startY = null;
+    };
+
     const onTouchMove = (e: TouchEvent) => {
-      if (startY === null) return;
+      if (startY === null || startX === null) return;
       if (e.touches.length !== 1) {
-        startY = null;
-        return;
-      }
-      const dy = e.touches[0].clientY - startY;
-      if (dy < 0) {
-        if (dy < -8) startY = null;
-        return;
-      }
-      if (dy > 0) {
-        if (!pulling) {
-          pulling = true;
-          if (root) {
-            root.style.transition = 'none';
-            root.style.willChange = 'transform';
+        if (pulling) {
+          if (moveRaf) {
+            window.cancelAnimationFrame(moveRaf);
+            moveRaf = 0;
           }
+          resetRoot();
+          pulling = false;
         }
-        if (e.cancelable) e.preventDefault();
-        pendingDy = dy;
-        if (!moveRaf) moveRaf = window.requestAnimationFrame(applyTransform);
+        cancelGesture();
+        return;
       }
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!pulling) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        // Horizontal swipes (months scroller) and upward scrolls stay native.
+        if (Math.abs(dx) >= Math.abs(dy) || dy < 0) {
+          cancelGesture();
+          return;
+        }
+        pulling = true;
+        if (root) {
+          root.style.transition = 'none';
+          root.style.willChange = 'transform';
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      pendingDy = dy;
+      if (!moveRaf) moveRaf = window.requestAnimationFrame(applyTransform);
     };
 
     const finishPull = (e: TouchEvent, allowSync: boolean) => {
@@ -196,7 +215,7 @@ export default function App() {
           syncTimer = window.setTimeout(() => forceSync(), 340);
         }
       }
-      startY = null;
+      cancelGesture();
       pulling = false;
     };
 

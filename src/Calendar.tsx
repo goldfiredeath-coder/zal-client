@@ -339,45 +339,74 @@ export default function Calendar({ roomId }: CalendarProps) {
       return;
     }
 
-    let done = false;
+    let settled = false;
+    let started = false;
     let resizeObserver: ResizeObserver | null = null;
     let retryTimer = 0;
-    let raf = 0;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const cleanupPositioning = () => {
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      window.clearTimeout(retryTimer);
+    };
 
     const finish = () => {
       el.style.scrollSnapType = '';
       el.style.scrollBehavior = '';
-      resizeObserver?.disconnect();
-      resizeObserver = null;
-      window.clearTimeout(retryTimer);
+      cleanupPositioning();
       setPositioned(true);
     };
 
-    const snapToCurrent = () => {
-      if (done) return;
+    const targetLeft = () => index * el.clientWidth;
+
+    const verifyAndShow = () => {
+      if (settled) return;
+      const target = targetLeft();
+      if (el.clientWidth > 0 && Math.abs(el.scrollLeft - target) > 1) {
+        el.scrollLeft = target;
+      }
+      settled = true;
+      cleanupPositioning();
+      setPositioned(true);
+    };
+
+    const apply = () => {
+      if (settled || started) return;
       const width = el.clientWidth;
       if (width <= 0) return;
 
-      done = true;
+      started = true;
       el.style.scrollSnapType = 'none';
       el.style.scrollBehavior = 'auto';
       el.scrollLeft = index * width;
-      raf = window.requestAnimationFrame(finish);
+
+      raf1 = window.requestAnimationFrame(() => {
+        if (settled) return;
+        const w = el.clientWidth;
+        if (w > 0) el.scrollLeft = index * w;
+        el.style.scrollSnapType = '';
+        el.style.scrollBehavior = '';
+        raf2 = window.requestAnimationFrame(verifyAndShow);
+      });
     };
 
-    snapToCurrent();
+    apply();
 
-    if (!done) {
+    if (!started) {
       if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(snapToCurrent);
+        resizeObserver = new ResizeObserver(apply);
         resizeObserver.observe(el);
       }
-      retryTimer = window.setTimeout(snapToCurrent, 150);
+      retryTimer = window.setTimeout(apply, 150);
     }
 
     const onUserInteract = () => {
-      if (done) return;
-      done = true;
+      if (settled) return;
+      settled = true;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
       finish();
     };
 
@@ -386,10 +415,10 @@ export default function Calendar({ roomId }: CalendarProps) {
     el.addEventListener('wheel', onUserInteract, { passive: true });
 
     return () => {
-      done = true;
-      if (raf) window.cancelAnimationFrame(raf);
-      window.clearTimeout(retryTimer);
-      resizeObserver?.disconnect();
+      settled = true;
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      cleanupPositioning();
       el.removeEventListener('pointerdown', onUserInteract);
       el.removeEventListener('touchstart', onUserInteract);
       el.removeEventListener('wheel', onUserInteract);
