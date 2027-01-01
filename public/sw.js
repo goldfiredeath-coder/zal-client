@@ -27,14 +27,26 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const networkUpdate = caches.open(CACHE).then((cache) =>
+      fetch(request, { cache: 'no-store', signal: controller.signal })
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('/index.html', copy)).catch(() => {});
+          if (response && response.ok) {
+            cache.put('/index.html', response.clone()).catch(() => {});
+          }
           return response;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => null)
+        .finally(() => clearTimeout(timer))
+    );
+
+    event.waitUntil(networkUpdate);
+    event.respondWith(
+      caches.match('/index.html').then((cached) => {
+        if (cached) return cached;
+        return networkUpdate.then((response) => response || caches.match('/index.html').then((fallback) => fallback || Response.error()));
+      })
     );
     return;
   }

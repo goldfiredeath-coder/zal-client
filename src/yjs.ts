@@ -326,10 +326,20 @@ export function connect(roomId: string) {
   // Wait until the local IndexedDB copy is fully loaded before connecting
   // to the server, so the initial sync sends the stored state, not an empty doc.
   const whenSynced = (persistence as unknown as { whenSynced?: Promise<unknown> }).whenSynced;
+  let providerStarted = false;
+  let fallbackTimer = 0;
+  const startOnce = () => {
+    if (providerStarted) return;
+    providerStarted = true;
+    window.clearTimeout(fallbackTimer);
+    startProvider();
+  };
+
   if (whenSynced && typeof whenSynced.then === 'function') {
-    whenSynced.then(startProvider, startProvider);
+    fallbackTimer = window.setTimeout(startOnce, 1800);
+    whenSynced.then(startOnce, startOnce);
   } else {
-    persistence.on('synced', startProvider);
+    persistence.on('synced', startOnce);
   }
 }
 
