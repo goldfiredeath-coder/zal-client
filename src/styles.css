@@ -53,7 +53,7 @@ body {
 }
 
 .title {
-  font-size: 3.5rem;
+  font-size: 4rem;
   font-weight: 900;
   background: linear-gradient(135deg, #e94560, #ff6b6b, #e94560);
   background-size: 200% 200%;
@@ -97,29 +97,33 @@ body {
 .user-row {
   display: flex;
   align-items: center;
+  justify-content: center;
   width: fit-content;
-  margin: 0 auto 1rem;
-  padding: 0.2rem;
-  background: var(--bg-hover);
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  margin: 0 auto 0.75rem;
+  padding: 0;
+  background: none;
+  border: none;
 }
 
 .user-row .user-chip {
   margin-bottom: 0;
   background: none;
   border: none;
-  padding: 0.35rem 0.6rem;
+  padding: 0.15rem 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
 
 .user-row .sync-indicator {
-  padding: 0.35rem 0.6rem;
-  border-radius: 999px;
+  padding: 0.15rem 0.25rem;
+  font-size: 0.68rem;
+  border-radius: 0;
+  background: none;
 }
 
 .user-row .user-chip:hover,
 .user-row .sync-indicator:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: none;
 }
 
 .sync-indicator {
@@ -468,6 +472,8 @@ body {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
 }
 
 .calendar-actions .busy-toggle-btn,
@@ -1258,11 +1264,12 @@ body {
   }
 
   .title {
-    font-size: 2.5rem;
+    font-size: 2.9rem;
   }
 
   .calendar-container {
     padding: 1rem;
+    margin-top: 12vh;
   }
 
   .calendar-day {
@@ -1373,8 +1380,9 @@ body {
     font-size: 0.9rem;
   }
 
-  .chart-btn {
-    margin-top: 1rem;
-    padding: 0.65rem 1rem;
+  .calendar-actions .busy-toggle-btn,
+  .calendar-actions .chart-btn {
+    padding: 0.5rem 0.35rem;
+    font-size: 0.78rem;
   }
 }
