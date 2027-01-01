@@ -105,6 +105,8 @@ export default function App() {
   const [glintReverse, setGlintReverse] = useState(false);
   const [glitching, setGlitching] = useState(false);
   const [glitchVars, setGlitchVars] = useState<LetterStyle[]>([]);
+  const [glitchBars, setGlitchBars] = useState<LetterStyle[]>([]);
+  const [glitchMagenta, setGlitchMagenta] = useState('#ff00ff');
   const switchingRef = useRef(false);
   const nextIsPhraseRef = useRef(true);
   const switchTimeoutRef = useRef(0);
@@ -264,6 +266,62 @@ export default function App() {
     }
   }, [name]);
 
+  const triggerGlitch = useCallback(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const vars: LetterStyle[] = [];
+    const sliceShift = () => `${((Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 14)).toFixed(1)}px`;
+    const rnd = (amp: number) => (Math.random() * 2 - 1) * amp;
+
+    for (let i = 0; i < 64; i++) {
+      if (Math.random() < 0.15) {
+        vars.push({ '--gdelay': '10s' });
+        continue;
+      }
+      vars.push({
+        '--gdelay': `${(Math.random() * 0.07).toFixed(3)}s`,
+        '--gdur': `${(0.14 + Math.random() * 0.08).toFixed(2)}s`,
+        '--gx1': sliceShift(),
+        '--gx2': sliceShift(),
+        '--gx3': sliceShift(),
+        '--gcx1': sliceShift(),
+        '--gcy1': `${rnd(2).toFixed(1)}px`,
+        '--gcx2': sliceShift(),
+        '--gcy2': `${rnd(2).toFixed(1)}px`,
+      });
+    }
+
+    const palette = ['#00ffff', '#00ffff', '#ff00ff', '#b026ff', '#b026ff', '#39ff14'];
+    const bars: LetterStyle[] = Array.from({ length: 4 }, () => ({
+      top: `${(8 + Math.random() * 82).toFixed(1)}%`,
+      left: `${(Math.random() * 80).toFixed(1)}%`,
+      width: `${(12 + Math.random() * 45).toFixed(1)}%`,
+      height: `${Math.random() < 0.75 ? 1.5 : 3}px`,
+      background: palette[Math.floor(Math.random() * palette.length)],
+      '--bar-delay': `${(Math.random() * 0.08).toFixed(3)}s`,
+      '--bar-shift': `${((Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 10)).toFixed(1)}px`,
+    }));
+
+    setGlitchVars(vars);
+    setGlitchBars(bars);
+    setGlitchMagenta(Math.random() < 0.5 ? '#ff00ff' : '#b026ff');
+    setGlitching(true);
+    window.clearTimeout(glitchTimeoutRef.current);
+    glitchTimeoutRef.current = window.setTimeout(() => setGlitching(false), 330);
+  }, []);
+
+  useEffect(() => {
+    if (name) return;
+    const timer = window.setTimeout(() => triggerGlitch(), 500);
+    return () => window.clearTimeout(timer);
+  }, [name, triggerGlitch]);
+
+  useEffect(() => {
+    if (!name) return;
+    const timer = window.setTimeout(() => triggerGlitch(), 300);
+    return () => window.clearTimeout(timer);
+  }, [name, triggerGlitch]);
+
   const performSwitch = useCallback(() => {
     if (switchingRef.current) return;
     switchingRef.current = true;
@@ -285,7 +343,7 @@ export default function App() {
     let timer = 0;
     const tick = () => {
       if (!document.hidden) performSwitch();
-      timer = window.setTimeout(tick, 5000);
+      timer = window.setTimeout(tick, 10000);
     };
     timer = window.setTimeout(tick, 10000);
     return () => window.clearTimeout(timer);
@@ -299,33 +357,7 @@ export default function App() {
       glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 2250);
     }, 8000);
 
-    const glitchInterval = window.setInterval(() => {
-      const vars: LetterStyle[] = [];
-      for (let i = 0; i < 64; i++) {
-        if (Math.random() < 0.2) {
-          vars.push({ '--gdelay': '10s' });
-          continue;
-        }
-        const rnd = (amp: number) => (Math.random() * 2 - 1) * amp;
-        const cyanShift = -(1 + Math.random() * 4);
-        const redShift = 1 + Math.random() * 4;
-        vars.push({
-          '--gdelay': `${(Math.random() * 0.45).toFixed(3)}s`,
-          '--gdur': `${(0.38 + Math.random() * 0.22).toFixed(2)}s`,
-          '--gx1': `${rnd(4).toFixed(1)}px`,
-          '--gx2': `${rnd(4).toFixed(1)}px`,
-          '--gx3': `${rnd(3).toFixed(1)}px`,
-          '--gcx1': `${cyanShift.toFixed(1)}px`,
-          '--gcy1': `${rnd(1.8).toFixed(1)}px`,
-          '--gcx2': `${redShift.toFixed(1)}px`,
-          '--gcy2': `${rnd(1.8).toFixed(1)}px`,
-        });
-      }
-      setGlitchVars(vars);
-      setGlitching(true);
-      window.clearTimeout(glitchTimeoutRef.current);
-      glitchTimeoutRef.current = window.setTimeout(() => setGlitching(false), 1400);
-    }, 20000);
+    const glitchInterval = window.setInterval(() => triggerGlitch(), 35000);
 
     return () => {
       window.clearInterval(glintInterval);
@@ -333,7 +365,7 @@ export default function App() {
       window.clearTimeout(glintTimeoutRef.current);
       window.clearTimeout(glitchTimeoutRef.current);
     };
-  }, []);
+  }, [triggerGlitch]);
 
   const handleTitleClick = useCallback(() => {
     if (!name) return;
@@ -370,8 +402,17 @@ export default function App() {
     });
   };
 
+  const renderArtifacts = () => (
+    <span className="title-artifacts" aria-hidden="true">
+      {glitchBars.map((style, i) => (
+        <i key={i} className="title-artifact" style={style} />
+      ))}
+    </span>
+  );
+
   const renderTitle = (clickable: boolean) => {
     const fxClasses = `${glinting ? ' title-glinting' : ''}${glitching ? ' title-glitching' : ''}`;
+    const titleStyle = { '--glitch-magenta': glitchMagenta } as LetterStyle;
 
     return (
       <div className={`title-wrap${titleSwitching ? ' switching' : ''}`}>
@@ -379,18 +420,22 @@ export default function App() {
           <h1
             key={`phrase-${phrase}`}
             className={`title title-phrase${clickable ? ' title-clickable' : ''}${fxClasses}`}
+            style={titleStyle}
             onClick={clickable ? handleTitleClick : undefined}
           >
             {renderLetters(phrase)}
+            {renderArtifacts()}
           </h1>
         ) : (
           <h1
             className={`title${!entranceDone ? ` ${titleAnim}` : ''}${clickable ? ' title-clickable' : ''}${fxClasses}`}
+            style={titleStyle}
             onClick={clickable ? handleTitleClick : undefined}
             role={clickable ? 'button' : undefined}
             tabIndex={clickable ? 0 : undefined}
           >
             {renderLetters(MAIN_TITLE)}
+            {renderArtifacts()}
           </h1>
         )}
       </div>

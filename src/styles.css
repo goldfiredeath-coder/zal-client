@@ -106,6 +106,7 @@ body {
 }
 
 .title {
+  position: relative;
   font-size: 4rem;
   font-weight: 900;
   margin: 0;
@@ -154,11 +155,27 @@ body {
 }
 
 .title-letter::before {
-  color: #00e5ff;
+  color: #00ffff;
 }
 
 .title-letter::after {
-  color: #ff2d55;
+  color: var(--glitch-magenta, #ff00ff);
+}
+
+.title-artifacts {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.title-artifact {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  border-radius: 1px;
+  transform-origin: left center;
 }
 
 .title.title-phrase {
@@ -184,8 +201,13 @@ body {
 }
 
 .title.title-glitching .title-letter::after {
-  animation: title-glitch-red var(--gdur, 0.45s) steps(2, end) both;
+  animation: title-glitch-magenta var(--gdur, 0.45s) steps(2, end) both;
   animation-delay: var(--gdelay, 0s);
+}
+
+.title.title-glitching .title-artifact {
+  animation: title-bar-flash 0.13s steps(2, end) both;
+  animation-delay: var(--bar-delay, 0s);
 }
 
 .title.title-glinting.title-glitching .title-letter {
@@ -204,32 +226,29 @@ body {
 
 @keyframes title-glitch-main {
   0%, 100% { transform: translate(0, 0); clip-path: inset(0 0 0 0); }
-  10% { transform: translate(var(--gx1, -3px), 0); clip-path: inset(0 0 58% 0); }
-  24% { transform: translate(var(--gx2, 3px), 0); clip-path: inset(0 0 0 0); }
-  38% { transform: translate(var(--gx3, -1px), 0); clip-path: inset(42% 0 18% 0); }
-  54% { transform: translate(0, 0); clip-path: inset(0 0 0 0); }
-  68% { transform: translate(var(--gx2, 3px), 0); clip-path: inset(68% 0 0 0); }
-  84% { transform: translate(0, 0); clip-path: inset(0 0 0 0); }
+  25% { transform: translate(var(--gx1, -8px), 0); clip-path: inset(0 0 64% 0); }
+  50% { transform: translate(var(--gx2, 8px), 0); clip-path: inset(32% 0 32% 0); }
+  75% { transform: translate(var(--gx3, -5px), 0); clip-path: inset(70% 0 0 0); }
 }
 
 @keyframes title-glitch-cyan {
   0%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(0 0 0 0); }
-  8% { opacity: 0.9; transform: translate(var(--gcx1, -3px), var(--gcy1, 0px)); clip-path: inset(0 0 55% 0); }
-  26% { opacity: 0; }
-  40% { opacity: 0.85; transform: translate(var(--gcx2, 3px), var(--gcy2, 1px)); clip-path: inset(42% 0 12% 0); }
-  58% { opacity: 0; }
-  70% { opacity: 0.9; transform: translate(var(--gcx1, -3px), 0); clip-path: inset(70% 0 0 0); }
-  88% { opacity: 0; }
+  22% { opacity: 0.85; transform: translate(var(--gcx1, -8px), var(--gcy1, 1px)); clip-path: inset(0 0 60% 0); }
+  55% { opacity: 0.7; transform: translate(var(--gcx2, 8px), var(--gcy2, -1px)); clip-path: inset(34% 0 30% 0); }
+  82% { opacity: 0.8; transform: translate(var(--gcx1, -8px), 0); clip-path: inset(70% 0 0 0); }
 }
 
-@keyframes title-glitch-red {
+@keyframes title-glitch-magenta {
   0%, 100% { opacity: 0; transform: translate(0, 0); clip-path: inset(0 0 0 0); }
-  12% { opacity: 0.85; transform: translate(var(--gcx2, 3px), var(--gcy1, 0px)); clip-path: inset(0 0 65% 0); }
-  30% { opacity: 0; }
-  46% { opacity: 0.8; transform: translate(var(--gcx1, -3px), var(--gcy2, 1px)); clip-path: inset(30% 0 28% 0); }
-  64% { opacity: 0; }
-  76% { opacity: 0.85; transform: translate(var(--gcx2, 3px), 0); clip-path: inset(76% 0 0 0); }
-  92% { opacity: 0; }
+  28% { opacity: 0.8; transform: translate(var(--gcx2, 8px), var(--gcy2, -1px)); clip-path: inset(0 0 70% 0); }
+  60% { opacity: 0.7; transform: translate(var(--gcx1, -8px), var(--gcy1, 1px)); clip-path: inset(40% 0 22% 0); }
+  85% { opacity: 0.75; transform: translate(var(--gcx2, 8px), 0); clip-path: inset(76% 0 0 0); }
+}
+
+@keyframes title-bar-flash {
+  0%, 100% { opacity: 0; transform: translateX(0) scaleX(0.7); }
+  25% { opacity: 0.95; transform: translateX(var(--bar-shift, 0px)) scaleX(1); }
+  75% { opacity: 0.8; }
 }
 
 .title-anim-fade-up {
@@ -302,8 +321,13 @@ body {
   .title.title-glitching .title-letter,
   .title.title-glitching .title-letter::before,
   .title.title-glitching .title-letter::after,
+  .title.title-glitching .title-artifact,
   .title.title-glinting.title-glitching .title-letter {
     animation: none;
+  }
+
+  .title-artifact {
+    display: none;
   }
 
   .title-wrap {
