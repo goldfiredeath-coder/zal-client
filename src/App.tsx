@@ -115,8 +115,10 @@ export default function App() {
     let moveRaf = 0;
     let resetTimer = 0;
     let syncTimer = 0;
+    let fallbackSyncTimer = 0;
     let unblockTimer = 0;
     let pendingDy = 0;
+    let transitionHandler: ((ev: TransitionEvent) => void) | null = null;
 
     const root = document.getElementById('root');
 
@@ -139,19 +141,41 @@ export default function App() {
     const resetRoot = () => {
       if (!root) return;
       window.clearTimeout(resetTimer);
-      root.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+      root.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
       root.style.transform = '';
       resetTimer = window.setTimeout(() => {
         if (!root) return;
         root.style.transition = '';
         root.style.willChange = '';
-      }, 300);
+      }, 360);
     };
 
     const applyTransform = () => {
       moveRaf = 0;
       if (!root) return;
-      root.style.transform = `translateY(${Math.min(pendingDy * 0.45, 96)}px)`;
+      root.style.transform = `translateY(${pendingDy}px)`;
+    };
+
+    const triggerSyncAfterReturn = () => {
+      window.clearTimeout(syncTimer);
+      window.clearTimeout(fallbackSyncTimer);
+      let fired = false;
+      const run = () => {
+        if (fired) return;
+        fired = true;
+        if (root && transitionHandler) {
+          root.removeEventListener('transitionend', transitionHandler);
+        }
+        transitionHandler = null;
+        window.clearTimeout(fallbackSyncTimer);
+        window.clearTimeout(syncTimer);
+        syncTimer = window.setTimeout(() => forceSync(), 60);
+      };
+      transitionHandler = (ev: TransitionEvent) => {
+        if (ev.target === root && ev.propertyName === 'transform') run();
+      };
+      if (root) root.addEventListener('transitionend', transitionHandler);
+      fallbackSyncTimer = window.setTimeout(run, 600);
     };
 
     const cancelGesture = () => {
@@ -211,8 +235,7 @@ export default function App() {
           window.removeEventListener('click', blockClick, true);
         }, 80);
         if (allowSync && dy > 80) {
-          window.clearTimeout(syncTimer);
-          syncTimer = window.setTimeout(() => forceSync(), 340);
+          triggerSyncAfterReturn();
         }
       }
       cancelGesture();
@@ -236,7 +259,11 @@ export default function App() {
       if (moveRaf) window.cancelAnimationFrame(moveRaf);
       window.clearTimeout(resetTimer);
       window.clearTimeout(syncTimer);
+      window.clearTimeout(fallbackSyncTimer);
       window.clearTimeout(unblockTimer);
+      if (root && transitionHandler) {
+        root.removeEventListener('transitionend', transitionHandler);
+      }
       if (root) {
         root.style.transition = '';
         root.style.transform = '';
