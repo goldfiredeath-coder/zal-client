@@ -423,8 +423,9 @@ body {
 }
 
 .calendar-day.day-booked {
-  border-color: rgba(46, 204, 113, 0.55);
-  background: rgba(46, 204, 113, 0.06);
+  border-color: var(--green);
+  background: rgba(46, 204, 113, 0.6);
+  color: #fff;
 }
 
 .calendar-day.day-warning {
@@ -500,8 +501,8 @@ body {
 }
 
 .booked-info {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--border);
   text-align: center;
 }

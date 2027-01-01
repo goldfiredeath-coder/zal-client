@@ -82,15 +82,14 @@ function toNumber(value: string): number | null {
   return Number.isFinite(numeric) ? numeric : null;
 }
 
-function getMonthCells(year: number, month: number): (Date | null)[] {
+function getMonthCells(year: number, month: number): Date[] {
   const first = new Date(year, month, 1);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
-  const cells: (Date | null)[] = [];
+  const cells: Date[] = [];
 
-  for (let i = 0; i < lead; i++) cells.push(null);
-  for (let day = 1; day <= daysInMonth; day++) cells.push(new Date(year, month, day));
-  while (cells.length < 42) cells.push(null);
+  for (let i = 0; i < 42; i++) {
+    cells.push(new Date(year, month, 1 - lead + i));
+  }
 
   return cells;
 }
@@ -389,11 +388,8 @@ export default function Calendar({ roomId }: CalendarProps) {
 
             <div className="calendar-grid">
               {getMonthCells(year, month).map((date, i) => {
-                if (!date) {
-                  return <div key={i} className="calendar-day-empty" />;
-                }
-
                 const dateStr = formatDate(date);
+                const otherMonth = date.getMonth() !== month;
                 const past = isPastDate(date);
                 const booked = hasDayData(dateStr);
                 const bookedPast = booked && past;
@@ -403,6 +399,7 @@ export default function Calendar({ roomId }: CalendarProps) {
 
                 const className = [
                   'calendar-day',
+                  otherMonth ? 'other-month' : '',
                   isToday(date) ? 'today' : '',
                   booked && !past ? 'day-booked' : '',
                   warning ? 'day-warning' : '',
