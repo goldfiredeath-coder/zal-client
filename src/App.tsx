@@ -51,7 +51,7 @@ export default function App() {
       // ignore storage errors
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f4f8' : '#0a0a0f');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#e4e5ec' : '#0a0a0f');
   }, [theme]);
 
   useEffect(() => {
@@ -106,6 +106,54 @@ export default function App() {
     }
   }, [code]);
 
+  useEffect(() => {
+    if (!name) return;
+
+    let startY: number | null = null;
+    let pulling = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || window.scrollY > 0) {
+        startY = null;
+        return;
+      }
+      startY = e.touches[0].clientY;
+      pulling = false;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (startY === null) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy > 10) {
+        pulling = true;
+        if (e.cancelable) e.preventDefault();
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (startY === null) return;
+      const endY = e.changedTouches[0]?.clientY ?? startY;
+      const dy = endY - startY;
+      if (pulling && dy > 90) {
+        forceSync();
+      }
+      startY = null;
+      pulling = false;
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [name]);
+
   const logout = useCallback(() => {
     if (!window.confirm('Выйти и ввести другой код?')) return;
     clearUserName();
@@ -151,17 +199,17 @@ export default function App() {
 
       <div className="calendar-wrap">
         <div className="user-row">
-          <button className="user-chip" onClick={logout}>
-            👤 {name}
-          </button>
-          <button
-            type="button"
-            className={`sync-indicator${synced ? ' online' : ''}`}
-            title={synced ? 'Синхронизировано (нажми, чтобы переподключиться)' : 'Нет связи с сервером (нажми, чтобы переподключиться)'}
-            onClick={forceSync}
-          >
-            {synced ? 'синхронизировано' : 'переподключение…'}
-          </button>
+          <div className="user-left">
+            <button className="user-chip" onClick={logout}>
+              👤 {name}
+            </button>
+            <span
+              className={`sync-status${synced ? ' online' : ''}`}
+              role="status"
+              title={synced ? 'Синхронизировано' : 'Подключение…'}
+              aria-label={synced ? 'Синхронизировано' : 'Подключение'}
+            />
+          </div>
           <button
             type="button"
             className={`theme-switch${theme === 'light' ? ' light' : ''}`}

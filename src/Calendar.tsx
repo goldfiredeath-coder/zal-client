@@ -250,9 +250,46 @@ export default function Calendar({ roomId }: CalendarProps) {
     if (!el) return;
     const now = new Date();
     const index = monthIndex(now.getFullYear(), now.getMonth());
-    if (index >= 0) {
-      el.scrollLeft = index * el.clientWidth;
-    }
+    if (index < 0) return;
+
+    let cancelled = false;
+    const snapToCurrent = () => {
+      if (cancelled) return;
+      const width = el.clientWidth;
+      if (width <= 0) return;
+      el.scrollLeft = index * width;
+    };
+
+    snapToCurrent();
+    const raf = window.requestAnimationFrame(snapToCurrent);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(snapToCurrent) : null;
+    resizeObserver?.observe(el);
+    const timeouts = [
+      window.setTimeout(snapToCurrent, 100),
+      window.setTimeout(snapToCurrent, 350),
+    ];
+    const cleanupTimer = window.setTimeout(() => resizeObserver?.disconnect(), 600);
+
+    const onUserInteract = () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      timeouts.forEach(clearTimeout);
+    };
+
+    el.addEventListener('pointerdown', onUserInteract, { passive: true });
+    el.addEventListener('touchstart', onUserInteract, { passive: true });
+    el.addEventListener('wheel', onUserInteract, { passive: true });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+      timeouts.forEach(clearTimeout);
+      window.clearTimeout(cleanupTimer);
+      resizeObserver?.disconnect();
+      el.removeEventListener('pointerdown', onUserInteract);
+      el.removeEventListener('touchstart', onUserInteract);
+      el.removeEventListener('wheel', onUserInteract);
+    };
   }, []);
 
   const openMonthPicker = (year: number, month: number) => {

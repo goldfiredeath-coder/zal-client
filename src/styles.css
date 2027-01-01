@@ -28,24 +28,29 @@
 }
 
 :root[data-theme='light'] {
-  --bg: #f3f4f8;
-  --bg-card: #ffffff;
-  --bg-hover: #eceef5;
-  --bg-selected: #d92b4f;
-  --bg-modal: #ffffff;
-  --text: #171722;
-  --text-muted: #70708a;
-  --accent: #d92b4f;
-  --accent-glow: rgba(217, 43, 79, 0.25);
-  --border: #dedeea;
-  --today: #4a7bd8;
-  --green: #1fa45c;
-  --green-glow: rgba(31, 164, 92, 0.3);
-  --red: #d83a30;
-  --red-glow: rgba(216, 58, 48, 0.3);
-  --yellow: #c9930a;
-  --yellow-glow: rgba(201, 147, 10, 0.3);
-  --booked-bg: rgba(31, 164, 92, 0.6);
+  --bg: #e4e5ec;
+  --bg-card: #f6f6fa;
+  --bg-hover: #dcdee8;
+  --bg-selected: #c81e45;
+  --bg-modal: #f8f8fc;
+  --text: #0a0a12;
+  --text-muted: #50506a;
+  --accent: #c81e45;
+  --accent-glow: rgba(200, 30, 69, 0.25);
+  --border: #c6c8d8;
+  --today: #3f6fc9;
+  --green: #178a4c;
+  --green-glow: rgba(23, 138, 76, 0.3);
+  --red: #c92f25;
+  --red-glow: rgba(201, 47, 37, 0.3);
+  --yellow: #b37f00;
+  --yellow-glow: rgba(179, 127, 0, 0.3);
+  --booked-bg: rgba(23, 138, 76, 0.82);
+}
+
+html,
+body {
+  overscroll-behavior-y: contain;
 }
 
 body {
@@ -185,13 +190,20 @@ body {
 .user-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 0.4rem;
-  width: fit-content;
+  width: 100%;
   margin: 0 auto 0.75rem;
   padding: 0;
   background: none;
   border: none;
+}
+
+.user-left {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
 }
 
 .theme-switch {
@@ -253,49 +265,31 @@ body {
   color: var(--text-muted);
 }
 
-.user-row .sync-indicator {
-  padding: 0.15rem 0.25rem;
-  font-size: 0.68rem;
-  border-radius: 0;
-  background: none;
-}
-
-.user-row .user-chip:hover,
-.user-row .sync-indicator:hover {
-  background: none;
-}
-
-.sync-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.72rem;
-  font-family: inherit;
-  color: var(--yellow);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.sync-indicator::before {
-  content: '';
-  width: 7px;
-  height: 7px;
+.sync-status {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
   border-radius: 50%;
-  background: var(--yellow);
+  border: 1.5px solid var(--yellow);
+  border-top-color: transparent;
+  animation: sync-spin 0.8s linear infinite;
+  cursor: default;
 }
 
-.sync-indicator.online {
-  color: var(--green);
-}
-
-.sync-indicator.online::before {
+.sync-status.online {
+  border: none;
   background: var(--green);
+  box-shadow: 0 0 6px var(--green-glow);
+  animation: none;
+}
+
+@keyframes sync-spin {
+  to { transform: rotate(360deg); }
 }
 
 .user-chip:hover {
-  border-color: var(--accent);
   color: var(--accent);
 }
 
@@ -1559,8 +1553,18 @@ body {
   box-shadow: 0 16px 48px rgba(20, 20, 50, 0.18);
 }
 
+:root[data-theme='light'] .calendar-day {
+  font-weight: 600;
+}
+
+:root[data-theme='light'] .weekday,
+:root[data-theme='light'] .month-title {
+  font-weight: 800;
+}
+
 :root[data-theme='light'] .calendar-day.day-booked {
-  background: rgba(31, 164, 92, 0.7);
+  background: var(--booked-bg);
+  color: #fff;
 }
 
 :root[data-theme='light'] .btn-clear:hover,
