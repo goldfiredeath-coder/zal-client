@@ -138,22 +138,28 @@ export default function App() {
       pulling = false;
     };
 
-    const resetRoot = () => {
+    const rubberBand = (dy: number) => {
+      if (dy <= 0) return 0;
+      const limit = Math.max(window.innerHeight, 520);
+      return (dy * limit) / (dy + limit);
+    };
+
+    const resetRoot = (durationMs = 320) => {
       if (!root) return;
       window.clearTimeout(resetTimer);
-      root.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+      root.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
       root.style.transform = '';
       resetTimer = window.setTimeout(() => {
         if (!root) return;
         root.style.transition = '';
         root.style.willChange = '';
-      }, 360);
+      }, durationMs + 40);
     };
 
     const applyTransform = () => {
       moveRaf = 0;
       if (!root) return;
-      root.style.transform = `translateY(${pendingDy}px)`;
+      root.style.transform = `translateY(${rubberBand(pendingDy)}px)`;
     };
 
     const triggerSyncAfterReturn = () => {
@@ -175,7 +181,7 @@ export default function App() {
         if (ev.target === root && ev.propertyName === 'transform') run();
       };
       if (root) root.addEventListener('transitionend', transitionHandler);
-      fallbackSyncTimer = window.setTimeout(run, 600);
+      fallbackSyncTimer = window.setTimeout(run, 800);
     };
 
     const cancelGesture = () => {
@@ -228,7 +234,8 @@ export default function App() {
           window.cancelAnimationFrame(moveRaf);
           moveRaf = 0;
         }
-        resetRoot();
+        const duration = Math.round(Math.min(560, 300 + rubberBand(Math.max(0, dy)) * 0.35));
+        resetRoot(duration);
         window.addEventListener('click', blockClick, true);
         window.clearTimeout(unblockTimer);
         unblockTimer = window.setTimeout(() => {
