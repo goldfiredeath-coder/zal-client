@@ -114,8 +114,8 @@ body {
   animation: title-right 1.3s ease-out both;
 }
 
-.title-anim-blur {
-  animation: title-blur 1.5s ease-out both;
+.title-anim-soft-fade {
+  animation: title-soft-fade 1.5s ease-out both;
 }
 
 .title-anim-soft-bounce {
@@ -147,9 +147,9 @@ body {
   100% { opacity: 1; transform: none; }
 }
 
-@keyframes title-blur {
-  0% { opacity: 0; filter: blur(6px); transform: scale(0.98); }
-  100% { opacity: 1; filter: blur(0); transform: none; }
+@keyframes title-soft-fade {
+  0% { opacity: 0; transform: scale(0.985) translateY(4px); }
+  100% { opacity: 1; transform: none; }
 }
 
 @keyframes title-soft-bounce {
@@ -405,6 +405,11 @@ body {
   scrollbar-width: none;
   user-select: none;
   cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.months-scroll.positioning {
+  visibility: hidden;
 }
 
 .months-scroll:active {
@@ -539,7 +544,8 @@ body {
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
   position: relative;
   padding: 0;
 }
@@ -1414,10 +1420,12 @@ body {
   .title {
     font-size: 2.9rem;
     margin-top: 5vh;
+    margin-top: 5svh;
   }
 
   .calendar-wrap {
     margin-top: 8vh;
+    margin-top: 8svh;
   }
 
   .calendar-container {

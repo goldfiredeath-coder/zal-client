@@ -13,7 +13,7 @@ const TITLE_ANIMS = [
   'title-anim-grow',
   'title-anim-left',
   'title-anim-right',
-  'title-anim-blur',
+  'title-anim-soft-fade',
   'title-anim-soft-bounce',
 ];
 
@@ -148,17 +148,27 @@ export default function App() {
     const applyTransform = () => {
       moveRaf = 0;
       if (!root) return;
-      root.style.transition = 'none';
-      root.style.transform = `translateY(${Math.min(pendingDy * 0.32, 56)}px)`;
+      root.style.transform = `translateY(${Math.min(pendingDy * 0.45, 96)}px)`;
     };
 
     const onTouchMove = (e: TouchEvent) => {
       if (startY === null) return;
+      if (e.touches.length !== 1) {
+        startY = null;
+        return;
+      }
       const dy = e.touches[0].clientY - startY;
-      if (dy > 10) {
+      if (dy < 0) {
+        if (dy < -8) startY = null;
+        return;
+      }
+      if (dy > 0) {
         if (!pulling) {
           pulling = true;
-          if (root) root.style.willChange = 'transform';
+          if (root) {
+            root.style.transition = 'none';
+            root.style.willChange = 'transform';
+          }
         }
         if (e.cancelable) e.preventDefault();
         pendingDy = dy;
@@ -166,7 +176,7 @@ export default function App() {
       }
     };
 
-    const onTouchEnd = (e: TouchEvent) => {
+    const finishPull = (e: TouchEvent, allowSync: boolean) => {
       if (startY === null) return;
       const endY = e.changedTouches[0]?.clientY ?? startY;
       const dy = endY - startY;
@@ -181,25 +191,28 @@ export default function App() {
         unblockTimer = window.setTimeout(() => {
           window.removeEventListener('click', blockClick, true);
         }, 80);
-        if (dy > 90) {
+        if (allowSync && dy > 80) {
           window.clearTimeout(syncTimer);
-          syncTimer = window.setTimeout(() => forceSync(), 320);
+          syncTimer = window.setTimeout(() => forceSync(), 340);
         }
       }
       startY = null;
       pulling = false;
     };
 
+    const onTouchEnd = (e: TouchEvent) => finishPull(e, true);
+    const onTouchCancel = (e: TouchEvent) => finishPull(e, false);
+
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
     return () => {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
       window.removeEventListener('click', blockClick, true);
       if (moveRaf) window.cancelAnimationFrame(moveRaf);
       window.clearTimeout(resetTimer);

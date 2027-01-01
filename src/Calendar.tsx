@@ -199,6 +199,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   const suppressClickRef = useRef(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busyMode, setBusyMode] = useState(false);
+  const [positioned, setPositioned] = useState(false);
   const [pickerStart, setPickerStart] = useState<{ year: number; month: number }>(() => ({
     year: calendarToday.getFullYear(),
     month: calendarToday.getMonth(),
@@ -310,13 +311,13 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalOpen, modalDate]);
 
   useEffect(() => {
-    let raf = 0;
+    let timer = 0;
     const handleChange = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
         setTick(t => t + 1);
-      });
+      }, 60);
     };
 
     window.addEventListener('yjs-change', handleChange);
@@ -324,7 +325,7 @@ export default function Calendar({ roomId }: CalendarProps) {
 
     return () => {
       window.removeEventListener('yjs-change', handleChange);
-      if (raf) window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
     };
   }, []);
 
@@ -333,30 +334,51 @@ export default function Calendar({ roomId }: CalendarProps) {
     if (!el) return;
     const now = new Date();
     const index = monthIndex(now.getFullYear(), now.getMonth());
-    if (index < 0) return;
+    if (index < 0) {
+      setPositioned(true);
+      return;
+    }
 
-    let cancelled = false;
+    let done = false;
+    let resizeObserver: ResizeObserver | null = null;
+    let retryTimer = 0;
+    let raf = 0;
+
+    const finish = () => {
+      el.style.scrollSnapType = '';
+      el.style.scrollBehavior = '';
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+      window.clearTimeout(retryTimer);
+      setPositioned(true);
+    };
+
     const snapToCurrent = () => {
-      if (cancelled) return;
+      if (done) return;
       const width = el.clientWidth;
       if (width <= 0) return;
+
+      done = true;
+      el.style.scrollSnapType = 'none';
+      el.style.scrollBehavior = 'auto';
       el.scrollLeft = index * width;
+      raf = window.requestAnimationFrame(finish);
     };
 
     snapToCurrent();
-    const raf = window.requestAnimationFrame(snapToCurrent);
-    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(snapToCurrent) : null;
-    resizeObserver?.observe(el);
-    const timeouts = [
-      window.setTimeout(snapToCurrent, 100),
-      window.setTimeout(snapToCurrent, 350),
-    ];
-    const cleanupTimer = window.setTimeout(() => resizeObserver?.disconnect(), 600);
+
+    if (!done) {
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(snapToCurrent);
+        resizeObserver.observe(el);
+      }
+      retryTimer = window.setTimeout(snapToCurrent, 150);
+    }
 
     const onUserInteract = () => {
-      cancelled = true;
-      resizeObserver?.disconnect();
-      timeouts.forEach(clearTimeout);
+      if (done) return;
+      done = true;
+      finish();
     };
 
     el.addEventListener('pointerdown', onUserInteract, { passive: true });
@@ -364,10 +386,9 @@ export default function Calendar({ roomId }: CalendarProps) {
     el.addEventListener('wheel', onUserInteract, { passive: true });
 
     return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(raf);
-      timeouts.forEach(clearTimeout);
-      window.clearTimeout(cleanupTimer);
+      done = true;
+      if (raf) window.cancelAnimationFrame(raf);
+      window.clearTimeout(retryTimer);
       resizeObserver?.disconnect();
       el.removeEventListener('pointerdown', onUserInteract);
       el.removeEventListener('touchstart', onUserInteract);
@@ -435,13 +456,15 @@ export default function Calendar({ roomId }: CalendarProps) {
     }
   };
 
-  const weightPoints = getBookedDates()
-    .sort()
-    .map(str => {
-      const data = getDayData(str);
-      return { date: str, roma: toNumber(data.weightRoma), zhenya: toNumber(data.weightZhenya) };
-    })
-    .filter(point => point.roma !== null || point.zhenya !== null);
+  const weightPoints = chartOpen
+    ? getBookedDates()
+        .sort()
+        .map(str => {
+          const data = getDayData(str);
+          return { date: str, roma: toNumber(data.weightRoma), zhenya: toNumber(data.weightZhenya) };
+        })
+        .filter(point => point.roma !== null || point.zhenya !== null)
+    : [];
 
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
   const historyReadOnly = modalDate ? !isToday(parseDate(modalDate)) : true;
@@ -472,7 +495,7 @@ export default function Calendar({ roomId }: CalendarProps) {
   return (
     <div className="calendar-container">
       <div
-        className="months-scroll"
+        className={`months-scroll${positioned ? '' : ' positioning'}`}
         ref={scrollRef}
         onWheel={handleMonthsWheel}
         onMouseDown={handleMonthsMouseDown}
