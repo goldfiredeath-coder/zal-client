@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync } from './yjs';
+import { connect, disconnect, getUserName, setUserName, clearUserName, getSyncState, forceSync, getBookedDates, getDayData } from './yjs';
 import Calendar from './Calendar';
 
 function getRoomId(): string {
@@ -19,6 +19,56 @@ const TITLE_ANIMS = [
 
 function pickTitleAnim(): string {
   return TITLE_ANIMS[Math.floor(Math.random() * TITLE_ANIMS.length)];
+}
+
+const TITLE_CHARS = [...'Когда в зал?'];
+const MONTHS_RU_GEN = [
+  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+function parseDateStr(str: string): Date {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function pickNextTrainingTitle(): string {
+  const today = startOfDay(new Date());
+  const upcoming = getBookedDates()
+    .filter(str => startOfDay(parseDateStr(str)) >= today)
+    .sort();
+
+  if (!upcoming.length) return 'выбери дату шиз';
+
+  if (Math.random() < 0.16) return 'крякнешь?';
+
+  const dateStr = upcoming[0];
+  const date = parseDateStr(dateStr);
+  const diff = Math.round((startOfDay(date) - today) / DAY_MS);
+  const data = getDayData(dateStr);
+  const when = diff === 0
+    ? 'сегодня'
+    : diff === 1
+      ? 'завтра'
+      : `${date.getDate()} ${MONTHS_RU_GEN[date.getMonth()]}`;
+
+  if (data.bet === 'yes') {
+    const stake = data.betText.trim() || 'спор';
+    return `готов проебать ${stake} ${when}?`;
+  }
+
+  if (diff === 0) {
+    return Math.random() < 0.5 ? 'сегодня ебашим?' : 'готов хуярить?';
+  }
+  if (diff === 1) {
+    return Math.random() < 0.5 ? 'завтра ебашим?' : 'завтра хуярим?';
+  }
+  return `${date.getDate()} ${MONTHS_RU_GEN[date.getMonth()]} хуярим?`;
 }
 
 type Theme = 'dark' | 'light';
@@ -42,6 +92,7 @@ export default function App() {
   const [synced, setSynced] = useState(false);
   const [titleAnim] = useState(pickTitleAnim);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [phrase, setPhrase] = useState('');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -181,18 +232,66 @@ export default function App() {
     };
   }, [name]);
 
+  useEffect(() => {
+    if (!phrase) return;
+    const timer = window.setTimeout(() => setPhrase(''), 8000);
+    return () => window.clearTimeout(timer);
+  }, [phrase]);
+
+  const handleTitleClick = useCallback(() => {
+    if (phrase) {
+      setPhrase('');
+      return;
+    }
+    setPhrase(pickNextTrainingTitle());
+  }, [phrase]);
+
+  const renderTitle = (clickable: boolean) => {
+    if (phrase) {
+      return (
+        <h1
+          key={`phrase-${phrase}`}
+          className={`title title-phrase${clickable ? ' title-clickable' : ''}`}
+          onClick={clickable ? handleTitleClick : undefined}
+        >
+          {phrase}
+        </h1>
+      );
+    }
+
+    return (
+      <h1
+        className={`title ${titleAnim}${clickable ? ' title-clickable' : ''}`}
+        onClick={clickable ? handleTitleClick : undefined}
+        role={clickable ? 'button' : undefined}
+        tabIndex={clickable ? 0 : undefined}
+      >
+        {TITLE_CHARS.map((ch, i) => (
+          <span
+            key={i}
+            className="title-letter"
+            style={{ animationDelay: `${(i * 0.045).toFixed(3)}s, ${(i * 0.04).toFixed(3)}s` }}
+          >
+            {ch === ' ' ? '\u00A0' : ch}
+          </span>
+        ))}
+      </h1>
+    );
+  };
+
   const logout = useCallback(() => {
     if (!window.confirm('Выйти и ввести другой код?')) return;
     clearUserName();
     setName('');
     setCode('');
     setError('');
+    setPhrase('');
   }, []);
 
   if (!name) {
     return (
       <div className="app">
-        <h1 className={`title ${titleAnim}`}>Когда в зал?</h1>
+        {renderTitle(false)}
 
         <div className="login-card">
           <h3 className="login-title">🔒 Введите код</h3>
@@ -222,7 +321,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <h1 className={`title ${titleAnim}`}>Когда в зал?</h1>
+      {renderTitle(true)}
 
       <div className="calendar-wrap">
         <div className="user-row">

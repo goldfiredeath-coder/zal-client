@@ -41,6 +41,8 @@
   --yellow: #f1c40f;
   --yellow-glow: rgba(241, 196, 15, 0.3);
   --booked-bg: rgba(46, 204, 113, 0.6);
+  --title-a: #e94560;
+  --title-b: #ff6b6b;
 }
 
 :root[data-theme='light'] {
@@ -62,6 +64,8 @@
   --yellow: #b37f00;
   --yellow-glow: rgba(179, 127, 0, 0.3);
   --booked-bg: rgba(23, 138, 76, 0.82);
+  --title-a: #c81e45;
+  --title-b: #ff5a5a;
 }
 
 body {
@@ -94,15 +98,61 @@ body {
 .title {
   font-size: 4rem;
   font-weight: 900;
-  background: linear-gradient(135deg, #e94560, #ff6b6b, #e94560);
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
   margin-bottom: 0.5rem;
   text-transform: uppercase;
   letter-spacing: 1px;
   transform-origin: center;
+  line-height: 1.05;
+  user-select: none;
+}
+
+.title-clickable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.title-letter {
+  display: inline-block;
+  background-image: linear-gradient(135deg, var(--title-a), var(--title-b), var(--title-a));
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: title-glint 5s ease-in-out infinite, title-glitch 10s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+.title.title-phrase {
+  font-size: clamp(1.45rem, 7.2vw, 2.5rem);
+  line-height: 1.08;
+  word-break: break-word;
+  background-image: linear-gradient(135deg, var(--title-a), var(--title-b), var(--title-a));
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: title-phrase-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes title-glint {
+  0%, 90%, 100% { filter: brightness(1); }
+  93% { filter: brightness(1.4) drop-shadow(0 0 5px rgba(255, 255, 255, 0.5)); }
+  96% { filter: brightness(1.18); }
+}
+
+@keyframes title-glitch {
+  0%, 60%, 100% { transform: translate(0, 0) skewX(0deg); opacity: 1; }
+  60.5% { transform: translate(-2px, 1px) skewX(-4deg); opacity: 0.85; }
+  61.5% { transform: translate(2px, -1px) skewX(3deg); opacity: 1; }
+  62.5% { transform: translate(-1px, 0) skewX(-2deg); opacity: 0.9; }
+  63.5% { transform: translate(0, 0) skewX(0deg); opacity: 1; }
+}
+
+@keyframes title-phrase-in {
+  0% { opacity: 0; transform: scale(0.88) translateY(4px); }
+  100% { opacity: 1; transform: none; }
 }
 
 .title-anim-fade-up {
@@ -170,7 +220,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .title[class*='title-anim-'] {
+  .title[class*='title-anim-'],
+  .title-letter,
+  .title.title-phrase {
     animation: none;
   }
 }
@@ -1568,10 +1620,6 @@ body {
 .notice,
 .login-card {
   transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-:root[data-theme='light'] .title {
-  background-image: linear-gradient(135deg, #c81e45, #ff5a5a, #c81e45);
 }
 
 :root[data-theme='light'] .modal-overlay {
