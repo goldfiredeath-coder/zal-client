@@ -60,15 +60,96 @@ body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: shimmer 3s ease-in-out infinite;
   margin-bottom: 0.5rem;
   text-transform: uppercase;
   letter-spacing: 1px;
+  transform-origin: center;
 }
 
-@keyframes shimmer {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+.title-anim-pop {
+  animation: title-pop 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.title-anim-drop {
+  animation: title-drop 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.title-anim-flip {
+  animation: title-flip 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.title-anim-slide {
+  animation: title-slide 1.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.title-anim-bounce {
+  animation: title-bounce 2s ease-in-out both;
+}
+
+.title-anim-glow {
+  animation: title-glow 2.2s ease-in-out both;
+}
+
+.title-anim-spin {
+  animation: title-spin 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.title-anim-wave {
+  animation: title-wave 1.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes title-pop {
+  0% { opacity: 0; transform: scale(0.4); filter: hue-rotate(-80deg) brightness(2); }
+  60% { opacity: 1; transform: scale(1.12); filter: hue-rotate(20deg) brightness(1.3); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
+}
+
+@keyframes title-drop {
+  0% { opacity: 0; transform: translateY(-60px) scale(1.35); filter: hue-rotate(90deg); }
+  65% { opacity: 1; transform: translateY(6px) scale(0.96); filter: hue-rotate(-20deg); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes title-flip {
+  0% { opacity: 0; transform: perspective(600px) rotateX(85deg) scale(0.7); filter: hue-rotate(140deg) brightness(1.8); }
+  100% { opacity: 1; transform: perspective(600px) rotateX(0deg) scale(1); filter: none; }
+}
+
+@keyframes title-slide {
+  0% { opacity: 0; transform: translateX(-70px) scale(0.8); filter: hue-rotate(-130deg); }
+  60% { opacity: 1; transform: translateX(10px) scale(1.06); filter: hue-rotate(30deg); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes title-bounce {
+  0% { opacity: 0; transform: scale(0.5) translateY(20px); filter: hue-rotate(70deg); }
+  45% { opacity: 1; transform: scale(1.18) translateY(-6px); filter: hue-rotate(-40deg); }
+  70% { transform: scale(0.94); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes title-glow {
+  0% { opacity: 0; transform: scale(0.9); filter: hue-rotate(180deg) brightness(2.2) drop-shadow(0 0 18px rgba(233, 69, 96, 0.8)); }
+  50% { opacity: 1; transform: scale(1.14); filter: hue-rotate(40deg) brightness(1.5) drop-shadow(0 0 10px rgba(233, 69, 96, 0.6)); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes title-spin {
+  0% { opacity: 0; transform: rotate(-10deg) scale(0.6); filter: hue-rotate(-160deg); }
+  60% { opacity: 1; transform: rotate(3deg) scale(1.08); filter: hue-rotate(30deg); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes title-wave {
+  0% { opacity: 0; transform: skewX(14deg) translateY(18px) scale(0.85); filter: hue-rotate(60deg) brightness(1.6); }
+  60% { opacity: 1; transform: skewX(-4deg) translateY(-4px) scale(1.06); filter: hue-rotate(-20deg); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title[class*='title-anim-'] {
+    animation: none;
+  }
 }
 
 .subtitle {
@@ -1267,9 +1348,12 @@ body {
     font-size: 2.9rem;
   }
 
+  .calendar-wrap {
+    margin-top: 12vh;
+  }
+
   .calendar-container {
     padding: 1rem;
-    margin-top: 12vh;
   }
 
   .calendar-day {

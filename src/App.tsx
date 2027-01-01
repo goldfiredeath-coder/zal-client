@@ -7,6 +7,21 @@ function getRoomId(): string {
   return hash || 'sync';
 }
 
+const TITLE_ANIMS = [
+  'title-anim-pop',
+  'title-anim-drop',
+  'title-anim-flip',
+  'title-anim-slide',
+  'title-anim-bounce',
+  'title-anim-glow',
+  'title-anim-spin',
+  'title-anim-wave',
+];
+
+function pickTitleAnim(): string {
+  return TITLE_ANIMS[Math.floor(Math.random() * TITLE_ANIMS.length)];
+}
+
 export default function App() {
   const roomId = getRoomId();
   const [name, setName] = useState<string>(() => getUserName());
@@ -14,6 +29,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
   const [synced, setSynced] = useState(false);
+  const [titleAnim] = useState(pickTitleAnim);
 
   useEffect(() => {
     if (!name) return;
@@ -78,7 +94,7 @@ export default function App() {
   if (!name) {
     return (
       <div className="app">
-        <h1 className="title">Когда в зал?</h1>
+        <h1 className={`title ${titleAnim}`}>Когда в зал?</h1>
 
         <div className="login-card">
           <h3 className="login-title">🔒 Введите код</h3>
@@ -108,23 +124,25 @@ export default function App() {
 
   return (
     <div className="app">
-      <h1 className="title">Когда в зал?</h1>
+      <h1 className={`title ${titleAnim}`}>Когда в зал?</h1>
 
-      <div className="user-row">
-        <button className="user-chip" onClick={logout}>
-          👤 {name}
-        </button>
-        <button
-          type="button"
-          className={`sync-indicator${synced ? ' online' : ''}`}
-          title={synced ? 'Синхронизировано (нажми, чтобы переподключиться)' : 'Нет связи с сервером (нажми, чтобы переподключиться)'}
-          onClick={forceSync}
-        >
-          {synced ? 'синхронизировано' : 'переподключение…'}
-        </button>
+      <div className="calendar-wrap">
+        <div className="user-row">
+          <button className="user-chip" onClick={logout}>
+            👤 {name}
+          </button>
+          <button
+            type="button"
+            className={`sync-indicator${synced ? ' online' : ''}`}
+            title={synced ? 'Синхронизировано (нажми, чтобы переподключиться)' : 'Нет связи с сервером (нажми, чтобы переподключиться)'}
+            onClick={forceSync}
+          >
+            {synced ? 'синхронизировано' : 'переподключение…'}
+          </button>
+        </div>
+
+        <Calendar roomId={roomId} />
       </div>
-
-      <Calendar roomId={roomId} />
     </div>
   );
 }
