@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { getDayData, saveDayData, saveHistoryData, hasDayData, clearDayData, getBookedDates, isBusyDate, toggleBusyDate } from './yjs';
 import type { DayData } from './yjs';
@@ -118,6 +118,81 @@ function monthIndex(year: number, month: number): number {
   return CALENDAR_MONTHS.findIndex(item => item.year === year && item.month === month);
 }
 
+interface MonthSectionProps {
+  year: number;
+  month: number;
+  revision: number;
+  busyMode: boolean;
+  onOpenPicker: (year: number, month: number) => void;
+  onDayClick: (dateStr: string, date: Date) => void;
+  onBusyClick: (dateStr: string, date: Date) => void;
+}
+
+const MonthSection = memo(function MonthSection({
+  year,
+  month,
+  revision,
+  busyMode,
+  onOpenPicker,
+  onDayClick,
+  onBusyClick,
+}: MonthSectionProps) {
+  void revision;
+
+  return (
+    <section className="month-section">
+      <button
+        type="button"
+        className="month-title"
+        onClick={() => onOpenPicker(year, month)}
+      >
+        {MONTHS_RU[month]} {year}
+      </button>
+
+      <div className="calendar-weekdays">
+        {DAYS_RU.map(day => (
+          <div key={day} className="weekday">{day}</div>
+        ))}
+      </div>
+
+      <div className="calendar-grid">
+        {getMonthCells(year, month).map((date, i) => {
+          const dateStr = formatDate(date);
+          const otherMonth = date.getMonth() !== month;
+          const past = isPastDate(date);
+          const booked = hasDayData(dateStr);
+          const bookedPast = booked && past;
+          const busy = !past && isBusyDate(dateStr);
+          const warning = booked && !past && getDayData(dateStr).bet === 'yes';
+          const disabled = past && !booked;
+
+          const className = [
+            'calendar-day',
+            otherMonth ? 'other-month' : '',
+            isToday(date) ? 'today' : '',
+            booked && !past ? 'day-booked' : '',
+            warning ? 'day-warning' : '',
+            bookedPast ? 'day-past' : '',
+            busy ? 'day-busy' : '',
+          ].filter(Boolean).join(' ');
+
+          return (
+            <button
+              key={i}
+              className={className}
+              onClick={() => (busyMode ? onBusyClick(dateStr, date) : onDayClick(dateStr, date))}
+              disabled={disabled}
+            >
+              {date.getDate()}
+              {warning && <span className="warn-marks">!!!</span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+});
+
 export default function Calendar({ roomId }: CalendarProps) {
   void roomId;
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -129,7 +204,7 @@ export default function Calendar({ roomId }: CalendarProps) {
     month: calendarToday.getMonth(),
   }));
   const [users] = useState<Map<number, string>>(new Map());
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -235,13 +310,21 @@ export default function Calendar({ roomId }: CalendarProps) {
   }, [modalOpen, modalDate]);
 
   useEffect(() => {
-    const handleChange = () => setTick(t => t + 1);
+    let raf = 0;
+    const handleChange = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        setTick(t => t + 1);
+      });
+    };
 
     window.addEventListener('yjs-change', handleChange);
     handleChange();
 
     return () => {
       window.removeEventListener('yjs-change', handleChange);
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, []);
 
@@ -292,10 +375,10 @@ export default function Calendar({ roomId }: CalendarProps) {
     };
   }, []);
 
-  const openMonthPicker = (year: number, month: number) => {
+  const openMonthPicker = useCallback((year: number, month: number) => {
     setPickerStart({ year, month });
     setPickerOpen(true);
-  };
+  }, []);
 
   const scrollToMonth = (year: number, month: number) => {
     const el = scrollRef.current;
@@ -396,56 +479,16 @@ export default function Calendar({ roomId }: CalendarProps) {
         onClickCapture={handleMonthsClickCapture}
       >
         {CALENDAR_MONTHS.map(({ year, month, key }) => (
-          <section className="month-section" key={key}>
-            <button
-              type="button"
-              className="month-title"
-              onClick={() => openMonthPicker(year, month)}
-            >
-              {MONTHS_RU[month]} {year}
-            </button>
-
-            <div className="calendar-weekdays">
-              {DAYS_RU.map(day => (
-                <div key={day} className="weekday">{day}</div>
-              ))}
-            </div>
-
-            <div className="calendar-grid">
-              {getMonthCells(year, month).map((date, i) => {
-                const dateStr = formatDate(date);
-                const otherMonth = date.getMonth() !== month;
-                const past = isPastDate(date);
-                const booked = hasDayData(dateStr);
-                const bookedPast = booked && past;
-                const busy = !past && isBusyDate(dateStr);
-                const warning = booked && !past && getDayData(dateStr).bet === 'yes';
-                const disabled = past && !booked;
-
-                const className = [
-                  'calendar-day',
-                  otherMonth ? 'other-month' : '',
-                  isToday(date) ? 'today' : '',
-                  booked && !past ? 'day-booked' : '',
-                  warning ? 'day-warning' : '',
-                  bookedPast ? 'day-past' : '',
-                  busy ? 'day-busy' : '',
-                ].filter(Boolean).join(' ');
-
-                return (
-                  <button
-                    key={i}
-                    className={className}
-                    onClick={() => (busyMode ? handleBusyClick(dateStr, date) : handleDayClick(dateStr, date))}
-                    disabled={disabled}
-                  >
-                    {date.getDate()}
-                    {warning && <span className="warn-marks">!!!</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+          <MonthSection
+            key={key}
+            year={year}
+            month={month}
+            revision={tick}
+            busyMode={busyMode}
+            onOpenPicker={openMonthPicker}
+            onDayClick={handleDayClick}
+            onBusyClick={handleBusyClick}
+          />
         ))}
       </div>
 

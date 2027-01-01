@@ -544,10 +544,18 @@ body {
   padding: 0;
 }
 
-.calendar-day:hover:not(:disabled) {
-  background: var(--bg-hover);
-  border-color: var(--accent);
-  transform: scale(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .calendar-day:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+}
+
+.calendar-day:focus {
+  outline: none;
+}
+
+.calendar-day:focus-visible {
+  outline: none;
 }
 
 .calendar-day:disabled {

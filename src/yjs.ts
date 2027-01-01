@@ -15,7 +15,9 @@ export function getSyncState(): boolean {
 
 export function forceSync(): void {
   if (!yProvider) return;
-  lastForceSyncAt = Date.now();
+  const now = Date.now();
+  if (now - lastForceSyncAt < 3000) return;
+  lastForceSyncAt = now;
   try {
     yProvider.disconnect();
   } catch {

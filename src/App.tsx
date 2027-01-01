@@ -111,6 +111,18 @@ export default function App() {
 
     let startY: number | null = null;
     let pulling = false;
+    let moveRaf = 0;
+    let resetTimer = 0;
+    let syncTimer = 0;
+    let unblockTimer = 0;
+    let pendingDy = 0;
+
+    const root = document.getElementById('root');
+
+    const blockClick = (ev: MouseEvent) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1 || window.scrollY > 0) {
@@ -121,27 +133,36 @@ export default function App() {
       pulling = false;
     };
 
-    const root = document.getElementById('root');
-
     const resetRoot = () => {
       if (!root) return;
+      window.clearTimeout(resetTimer);
       root.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
       root.style.transform = '';
-      window.setTimeout(() => {
-        if (root) root.style.transition = '';
+      resetTimer = window.setTimeout(() => {
+        if (!root) return;
+        root.style.transition = '';
+        root.style.willChange = '';
       }, 300);
+    };
+
+    const applyTransform = () => {
+      moveRaf = 0;
+      if (!root) return;
+      root.style.transition = 'none';
+      root.style.transform = `translateY(${Math.min(pendingDy * 0.32, 56)}px)`;
     };
 
     const onTouchMove = (e: TouchEvent) => {
       if (startY === null) return;
       const dy = e.touches[0].clientY - startY;
       if (dy > 10) {
-        pulling = true;
-        if (e.cancelable) e.preventDefault();
-        if (root) {
-          root.style.transition = 'none';
-          root.style.transform = `translateY(${Math.min(dy * 0.35, 60)}px)`;
+        if (!pulling) {
+          pulling = true;
+          if (root) root.style.willChange = 'transform';
         }
+        if (e.cancelable) e.preventDefault();
+        pendingDy = dy;
+        if (!moveRaf) moveRaf = window.requestAnimationFrame(applyTransform);
       }
     };
 
@@ -150,8 +171,20 @@ export default function App() {
       const endY = e.changedTouches[0]?.clientY ?? startY;
       const dy = endY - startY;
       if (pulling) {
+        if (moveRaf) {
+          window.cancelAnimationFrame(moveRaf);
+          moveRaf = 0;
+        }
         resetRoot();
-        if (dy > 90) forceSync();
+        window.addEventListener('click', blockClick, true);
+        window.clearTimeout(unblockTimer);
+        unblockTimer = window.setTimeout(() => {
+          window.removeEventListener('click', blockClick, true);
+        }, 80);
+        if (dy > 90) {
+          window.clearTimeout(syncTimer);
+          syncTimer = window.setTimeout(() => forceSync(), 320);
+        }
       }
       startY = null;
       pulling = false;
@@ -167,9 +200,15 @@ export default function App() {
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('click', blockClick, true);
+      if (moveRaf) window.cancelAnimationFrame(moveRaf);
+      window.clearTimeout(resetTimer);
+      window.clearTimeout(syncTimer);
+      window.clearTimeout(unblockTimer);
       if (root) {
         root.style.transition = '';
         root.style.transform = '';
+        root.style.willChange = '';
       }
     };
   }, [name]);
