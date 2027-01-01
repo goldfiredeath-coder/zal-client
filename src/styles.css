@@ -463,16 +463,33 @@ body {
   color: var(--red);
 }
 
-.busy-toggle-btn {
-  width: 100%;
+.calendar-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
   margin-top: 1rem;
-  padding: 0.65rem 1rem;
-  border-radius: 16px;
+}
+
+.calendar-actions .busy-toggle-btn,
+.calendar-actions .chart-btn {
+  width: 100%;
+  margin-top: 0;
+  padding: 0.55rem 0.4rem;
+  border-radius: 14px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.calendar-actions .chart-btn + .chart-btn {
+  margin-top: 0;
+  margin-left: 0;
+}
+
+.busy-toggle-btn {
   background: var(--bg-hover);
   border: 1px solid var(--border);
   color: var(--text);
@@ -731,15 +748,6 @@ body {
 }
 
 .chart-btn {
-  width: 100%;
-  margin-top: 1.5rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 16px;
-  font-size: 0.95rem;
-  font-family: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
   background: var(--bg-hover);
   border: 1px solid var(--border);
   color: var(--text);
@@ -748,10 +756,6 @@ body {
 .chart-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
-
-.chart-btn + .chart-btn {
-  margin-top: 0.75rem;
 }
 
 .strength-chips {

@@ -18,11 +18,6 @@ const MONTHS_RU = [
 
 const DAYS_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-const MONTHS_RU_GEN = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
-];
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS_AHEAD = 7;
 
@@ -84,11 +79,20 @@ function toNumber(value: string): number | null {
 
 function getMonthCells(year: number, month: number): Date[] {
   const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
   const lead = (first.getDay() + 6) % 7;
   const cells: Date[] = [];
 
-  for (let i = 0; i < 42; i++) {
-    cells.push(new Date(year, month, 1 - lead + i));
+  for (let i = lead; i > 0; i--) {
+    cells.push(new Date(year, month, 1 - i));
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(new Date(year, month, day));
+  }
+
+  let nextDay = 1;
+  while (cells.length % 7 !== 0) {
+    cells.push(new Date(year, month + 1, nextDay++));
   }
 
   return cells;
@@ -311,11 +315,6 @@ export default function Calendar({ roomId }: CalendarProps) {
     }
   };
 
-  const bookedDates = getBookedDates()
-    .map(str => ({ str, date: parseDate(str) }))
-    .filter(({ date }) => !isPastDate(date))
-    .sort((a, b) => a.str.localeCompare(b.str));
-
   const weightPoints = getBookedDates()
     .sort()
     .map(str => {
@@ -323,17 +322,6 @@ export default function Calendar({ roomId }: CalendarProps) {
       return { date: str, roma: toNumber(data.weightRoma), zhenya: toNumber(data.weightZhenya) };
     })
     .filter(point => point.roma !== null || point.zhenya !== null);
-
-  const bookedGroups = (() => {
-    const groups = new Map<string, { month: number; year: number; days: { dateStr: string; date: Date }[] }>();
-    for (const { str, date } of bookedDates) {
-      const key = `${date.getFullYear()}-${date.getMonth()}`;
-      const group = groups.get(key) ?? { month: date.getMonth(), year: date.getFullYear(), days: [] };
-      group.days.push({ dateStr: str, date });
-      groups.set(key, group);
-    }
-    return Array.from(groups.values());
-  })();
 
   const detailsData = detailsOpen && modalDate ? getDayData(modalDate) : null;
   const historyReadOnly = modalDate ? !isToday(parseDate(modalDate)) : true;
@@ -424,35 +412,6 @@ export default function Calendar({ roomId }: CalendarProps) {
         ))}
       </div>
 
-      {bookedDates.length > 0 && (
-        <div className="booked-info">
-          <p className="booked-text">
-            📅 Выбрано:{' '}
-            <strong>
-              {bookedGroups.map((group, groupIndex) => (
-                <span key={`${group.year}-${group.month}`}>
-                  {groupIndex > 0 && ', '}
-                  {group.days.map(({ dateStr, date }, index) => (
-                    <span key={dateStr}>
-                      {index > 0 && ', '}
-                      <button
-                        type="button"
-                        className="booked-day"
-                        onClick={() => handleDayClick(dateStr, date)}
-                      >
-                        {date.getDate()}
-                      </button>
-                    </span>
-                  ))}
-                  {' '}{MONTHS_RU_GEN[group.month]}
-                  {group.year === new Date().getFullYear() ? '' : ` ${group.year}`}
-                </span>
-              ))}
-            </strong>
-          </p>
-        </div>
-      )}
-
       {users.size > 0 && (
         <div className="users-info">
           <p className="users-text">
@@ -461,27 +420,29 @@ export default function Calendar({ roomId }: CalendarProps) {
         </div>
       )}
 
-      <button
-        type="button"
-        className={`busy-toggle-btn${busyMode ? ' active' : ''}`}
-        onClick={() => setBusyMode(v => !v)}
-      >
-        {busyMode ? '✓ Готово' : '🚫 Когда занят'}
-      </button>
+      <div className="calendar-actions">
+        <button
+          type="button"
+          className={`busy-toggle-btn${busyMode ? ' active' : ''}`}
+          onClick={() => setBusyMode(v => !v)}
+        >
+          {busyMode ? '✓ Занят' : '🚫 Занят'}
+        </button>
+
+        <button className="chart-btn" onClick={() => setStrengthViewOpen(true)}>
+          🏋️ Сила
+        </button>
+
+        <button className="chart-btn" onClick={() => setChartOpen(true)}>
+          📈 Вес
+        </button>
+      </div>
 
       {busyMode && (
         <p className="busy-hint">
           Нажми на дни в течение недели, когда не сможешь прийти — цифра станет красной. Повторный клик убирает отметку.
         </p>
       )}
-
-      <button className="chart-btn" onClick={() => setStrengthViewOpen(true)}>
-        🏋️ Силовые
-      </button>
-
-      <button className="chart-btn" onClick={() => setChartOpen(true)}>
-        📈 График веса
-      </button>
 
       {chartOpen && (
         <div className="modal-overlay" onClick={() => setChartOpen(false)}>

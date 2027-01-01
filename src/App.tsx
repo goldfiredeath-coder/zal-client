@@ -79,7 +79,6 @@ export default function App() {
     return (
       <div className="app">
         <h1 className="title">Когда в зал?</h1>
-        <p className="subtitle">Выбери дату тренировки с шизом</p>
 
         <div className="login-card">
           <h3 className="login-title">🔒 Введите код</h3>
@@ -110,7 +109,6 @@ export default function App() {
   return (
     <div className="app">
       <h1 className="title">Когда в зал?</h1>
-      <p className="subtitle">Выбери дату тренировки с шизом</p>
 
       <div className="user-row">
         <button className="user-chip" onClick={logout}>
