@@ -112,6 +112,7 @@ export default function App() {
   const switchTimeoutRef = useRef(0);
   const glintTimeoutRef = useRef(0);
   const glitchTimeoutRef = useRef(0);
+  const glitchSwitchRef = useRef(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -267,7 +268,7 @@ export default function App() {
   }, [name]);
 
   const triggerGlitch = useCallback(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
 
     const vars: LetterStyle[] = [];
     const sliceShift = () => `${((Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 14)).toFixed(1)}px`;
@@ -308,6 +309,7 @@ export default function App() {
     setGlitching(true);
     window.clearTimeout(glitchTimeoutRef.current);
     glitchTimeoutRef.current = window.setTimeout(() => setGlitching(false), 330);
+    return true;
   }, []);
 
   useEffect(() => {
@@ -338,6 +340,17 @@ export default function App() {
     }, 280);
   }, []);
 
+  const switchTextNow = useCallback(() => {
+    if (!name) return;
+    window.clearTimeout(switchTimeoutRef.current);
+    switchingRef.current = false;
+    setTitleSwitching(false);
+    const showPhrase = nextIsPhraseRef.current;
+    nextIsPhraseRef.current = !nextIsPhraseRef.current;
+    setPhrase(showPhrase ? pickNextTrainingTitle() : null);
+    setCycleSignal(s => s + 1);
+  }, [name]);
+
   useEffect(() => {
     if (!name) return;
     let timer = 0;
@@ -357,15 +370,21 @@ export default function App() {
       glintTimeoutRef.current = window.setTimeout(() => setGlinting(false), 2250);
     }, 8000);
 
-    const glitchInterval = window.setInterval(() => triggerGlitch(), 35000);
+    const glitchInterval = window.setInterval(() => {
+      if (document.hidden) return;
+      if (!triggerGlitch()) return;
+      window.clearTimeout(glitchSwitchRef.current);
+      glitchSwitchRef.current = window.setTimeout(() => switchTextNow(), 140);
+    }, 35000);
 
     return () => {
       window.clearInterval(glintInterval);
       window.clearInterval(glitchInterval);
       window.clearTimeout(glintTimeoutRef.current);
       window.clearTimeout(glitchTimeoutRef.current);
+      window.clearTimeout(glitchSwitchRef.current);
     };
-  }, [triggerGlitch]);
+  }, [triggerGlitch, switchTextNow]);
 
   const handleTitleClick = useCallback(() => {
     if (!name) return;

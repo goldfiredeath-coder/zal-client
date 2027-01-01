@@ -96,7 +96,11 @@ body {
 }
 
 .title-wrap {
+  height: 5.5rem;
   margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
@@ -1588,10 +1592,18 @@ body {
     padding: calc(0.9rem + env(safe-area-inset-top)) calc(0.5rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(0.5rem + env(safe-area-inset-left));
   }
 
-  .title {
-    font-size: 2.9rem;
+  .title-wrap {
+    height: 4.2rem;
     margin-top: 5vh;
     margin-top: 5svh;
+  }
+
+  .title {
+    font-size: 2.9rem;
+  }
+
+  .title.title-phrase {
+    font-size: clamp(1.35rem, 5.8vw, 1.9rem);
   }
 
   .calendar-wrap {
