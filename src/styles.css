@@ -97,13 +97,29 @@ body {
 .user-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  width: fit-content;
+  margin: 0 auto 1rem;
+  padding: 0.2rem;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 .user-row .user-chip {
   margin-bottom: 0;
+  background: none;
+  border: none;
+  padding: 0.35rem 0.6rem;
+}
+
+.user-row .sync-indicator {
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+}
+
+.user-row .user-chip:hover,
+.user-row .sync-indicator:hover {
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .sync-indicator {
@@ -285,11 +301,6 @@ body {
   color: var(--accent);
 }
 
-.month-title-caret {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
 .calendar-day-empty {
   aspect-ratio: 1;
 }
@@ -364,22 +375,6 @@ body {
 .picker-item.active {
   color: var(--text);
   font-weight: 700;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .months-scroll {
-    scrollbar-width: thin;
-  }
-
-  .months-scroll::-webkit-scrollbar {
-    display: block;
-    height: 8px;
-  }
-
-  .months-scroll::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 4px;
-  }
 }
 
 .calendar-grid {

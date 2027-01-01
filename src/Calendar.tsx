@@ -338,7 +338,7 @@ export default function Calendar({ roomId }: CalendarProps) {
               className="month-title"
               onClick={() => openMonthPicker(year, month)}
             >
-              {MONTHS_RU[month]} {year} <span className="month-title-caret">▾</span>
+              {MONTHS_RU[month]} {year}
             </button>
 
             <div className="calendar-grid">
